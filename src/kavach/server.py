@@ -93,6 +93,7 @@ class Broker:
         )
         self.upstream = Upstream(s.upstream_url, s.broker_token, s.upstream_timeout, on_event=self._system_event)
         self.latencies: deque[float] = deque(maxlen=5000)
+        self._catalog_seen: int | None = None
         self._system_event(
             "broker_start",
             {"version": __version__, "config": s.public_view(), "policy_sha256": self.policy.bundle.sha256},
@@ -188,9 +189,20 @@ class Broker:
         async with self.runs.lock(key):
             return await self._handle(agent, tool, args, run_id, ledger, started)
 
+    def _note_catalog_changes(self) -> None:
+        """Audit every catalogue (re)load after the first: rotations, onboarding, reclassification."""
+        n = len(self.catalog.reloads)
+        if self._catalog_seen is None:
+            self._catalog_seen = n
+        elif n > self._catalog_seen:
+            changed = sorted({name for name, _ in self.catalog.reloads[self._catalog_seen :]})
+            self._catalog_seen = n
+            self._system_event("catalog_change", {"files": [f"{c}.yaml" for c in changed]})
+
     async def _handle(self, agent, tool, args, run_id, ledger, started) -> CallToolResult:
         ledger.calls += 1
         pol = self.policy.current()
+        self._note_catalog_changes()
 
         async def enrich(etool: str, eargs: dict) -> str | None:
             return await self.upstream.read_text(etool, eargs, agent)

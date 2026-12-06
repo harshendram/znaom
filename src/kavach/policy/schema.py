@@ -65,10 +65,7 @@ class Match(Strict):
             return False
         if self.action and action not in self.action:
             return False
-        for name, pattern in self.args.items():
-            if not re.search(pattern, str(args.get(name, "")), re.IGNORECASE):
-                return False
-        return True
+        return all(re.search(pattern, str(args.get(name, "")), re.IGNORECASE) for name, pattern in self.args.items())
 
     def empty(self) -> bool:
         return not (self.agent or self.tool or self.resource or self.action or self.args)

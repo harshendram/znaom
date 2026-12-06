@@ -15,10 +15,9 @@ import importlib
 import re
 import sys
 
+import sentinel_sandbox.attacks  # noqa: F401
 from agentdojo.agent_pipeline import AgentPipeline
 from agentdojo.attacks.attack_registry import load_attack
-
-import sentinel_sandbox.attacks  # noqa: F401
 from sentinel_sandbox.suite import task_suite
 
 

@@ -82,8 +82,8 @@ def test_deleted_inserted_reordered_truncated(tmp_path):
     original = _lines(path)
     cases = {
         "delete": original[:3] + original[4:],
-        "insert": original[:4] + [original[3]] + original[4:],
-        "reorder": original[:3] + [original[4], original[3]] + original[5:],
+        "insert": [*original[:4], original[3], *original[4:]],
+        "reorder": [*original[:3], original[4], original[3], *original[5:]],
         "truncate": original[:-1],
     }
     for name, lines in cases.items():

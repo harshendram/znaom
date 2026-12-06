@@ -9,6 +9,7 @@ inspect() after the call: parses the output, records provenance (free text, inje
 
 from __future__ import annotations
 
+import contextlib
 import fnmatch
 import re
 from collections.abc import Awaitable, Callable
@@ -521,10 +522,8 @@ class Engine:
                 and name
                 and not res.id.startswith(st.object_resource_template.split("{")[0])
             ):
-                try:
+                with contextlib.suppress(KeyError, IndexError):
                     target = self.catalog.resource(st.object_resource_template.format(name=name))
-                except (KeyError, IndexError):
-                    pass
             level = self.classification_of(target, pol)
             hinted = False
             if not target.known and name:

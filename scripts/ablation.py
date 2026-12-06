@@ -17,7 +17,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
-import eval as ev  # noqa: E402
+import eval as ev
 
 CONFIGS = [
     ("full", {}),

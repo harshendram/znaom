@@ -50,7 +50,7 @@ def wait(url: str, seconds: int = 120) -> None:
         try:
             urllib.request.urlopen(url, timeout=1)
             return
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             if hasattr(e, "code"):
                 return
             time.sleep(0.25)

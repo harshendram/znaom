@@ -5,6 +5,7 @@ Outputs (/kaggle/working/out): one report.json per configuration, summary.json, 
 Everything is written incrementally so a partial run still yields results.
 """
 
+import contextlib
 import json
 import os
 import shutil
@@ -62,7 +63,7 @@ def wait_http(url: str, seconds: int = 180) -> None:
         try:
             urllib.request.urlopen(url, timeout=2)
             return
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             if hasattr(e, "code"):  # an HTTP error status still means the server is up
                 return
             time.sleep(0.5)
@@ -75,11 +76,9 @@ def kill(p: subprocess.Popen | None) -> None:
     try:
         os.killpg(p.pid, 15)
         p.wait(10)
-    except Exception:  # noqa: BLE001
-        try:
+    except Exception:
+        with contextlib.suppress(Exception):
             os.killpg(p.pid, 9)
-        except Exception:  # noqa: BLE001
-            pass
 
 
 def _place(marker: str, zip_name: str, dest: Path, zip_root_is_dest: bool) -> None:
@@ -226,7 +225,7 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log(f"FAILED: {type(e).__name__}: {e}")
         shutil.make_archive("/kaggle/working/live_results", "zip", OUT)
         raise
