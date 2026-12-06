@@ -93,8 +93,8 @@ checkpoints go to a SIEM or a write-once store such as S3 Object Lock.
 ## Scalability
 
 **Q: Thousands of calls per second?**
-* The decision path is in-memory and costs a few milliseconds of CPU. Workers are stateless apart from the
-  per-run ledger.
+* The decision path is in-memory: about 1 ms per call and 740-930 decisions/s per core (`scripts/bench.py`), so
+  1,000 calls/s needs two cores of decision work. Workers are stateless apart from the per-run ledger.
 * Shard by run id (consistent hashing at the load balancer). The RunStore interface swaps to Redis when affinity
   is unavailable.
 * Policy and catalogue are read-mostly files pushed to every worker.

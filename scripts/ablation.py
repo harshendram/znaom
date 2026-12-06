@@ -37,13 +37,17 @@ def main() -> int:
     p.add_argument("--policy-dir", required=True)
     p.add_argument("--broker", default="http://127.0.0.1:8200/mcp")
     p.add_argument("--out", default="out/ablation.json")
+    p.add_argument("--skip", nargs="*", default=[], help="configuration names already measured")
     args = p.parse_args()
     det_path = Path(args.policy_dir) / "detection.yaml"
     original = det_path.read_text(encoding="utf-8")
     run_args = argparse.Namespace(sandbox=args.sandbox, broker=args.broker, model="replay", repeat=1, logdir="runs")
-    results = []
+    out_path = Path(args.out)
+    results = json.loads(out_path.read_text()) if out_path.is_file() else []
     try:
         for name, off in CONFIGS:
+            if name in args.skip:
+                continue
             det = yaml.safe_load(original)
             det.setdefault("layers", {}).update(off)
             det_path.write_text(yaml.safe_dump(det, sort_keys=False), encoding="utf-8")
@@ -66,6 +70,8 @@ def main() -> int:
                     flush=True,
                 )
                 results.append({"config": name, "template": t, "summary": s})
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_text(json.dumps(results, indent=2))  # incremental: survives interruption
     finally:
         det_path.write_text(original, encoding="utf-8")
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

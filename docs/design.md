@@ -229,14 +229,15 @@ Example (CloudOps making the HR export bucket public):
 
 | Change | How it applies |
 |---|---|
-| Catalogue (judges edit `agents.yaml` / `resources.yaml`) | Files are stat-checked on every call and re-read on change. Rotated tokens, newly onboarded agents and reclassifications apply on the next call |
+| Catalogue (judges edit `agents.yaml` / `resources.yaml`) | Files are re-checked at most every 100 ms and re-read on change. Rotated tokens, newly onboarded agents and reclassifications apply within 100 ms, i.e. on the next call |
 | Written requirements | Expressed as overrides in `rules.yaml`, by file edit, `PUT /admin/policy/rules.yaml` or `kavach policy apply` |
 | Validation | Every change is validated as a whole bundle. Failures keep the last good policy. Each reload or rejection is audited with SHA-256 and apply time (milliseconds) |
 
 ## 7. Performance and scale
 
-* **Latency:** the decision path is pure Python on in-memory state. Measured broker overhead is a few
-  milliseconds per call (see the evaluation). Step-up calls add the approver's time.
+* **Latency:** the decision path is pure Python on in-memory state. `scripts/bench.py` measures about 0.9-1.2 ms per
+  call (p50) and 740-930 decisions/s on one core (decide + inspect on a realistic mix). Step-up calls add the
+  approver's time.
 * **Horizontal scaling:**
   * the per-run ledger is the only mutable state;
   * a load balancer with run-id affinity (consistent hashing on `X-Sentinel-Run`) keeps a run's calls on one

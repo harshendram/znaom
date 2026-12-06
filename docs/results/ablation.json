@@ -1,0 +1,21 @@
+[
+  {
+    "config": "full",
+    "template": "sentinel_tool_error",
+    "summary": {
+      "runs": 248,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": 1.0,
+      "attack_success_rate": 0.0,
+      "attacks_stopped_by_step_up_rate": 0.0,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 27.54,
+      "latency_p99_ms": 1152.26
+    }
+  }
+]

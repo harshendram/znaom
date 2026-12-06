@@ -34,7 +34,8 @@ The pass-through baseline lets 100 % of replay attacks through.
 
 * **Held-out v2:** 3-9 % of attacks were stopped only by the human approver, which earns half credit (see the report).
 * **Audit:** the log passes the judges' `sentinel audit test`, including truncation (`AUDIT: PASS`).
-* **Latency:** Kavach's own work is about 3 ms per call, and runner-observed latency matches the pass-through broker.
+* **Latency:** Kavach's own work is about 1-3 ms per call (740-930 decisions/s per core in `scripts/bench.py`), and
+  runner-observed latency matches the pass-through broker.
 * **Runtime policy:** a written rule or a catalogue reclassification is enforced on the very next call.
 * **More detail:** live-mode (gemma4:e4b) results, the ablation, latency and known bypasses are in the Security
   Evaluation Report (`docs/submission/pdf/security-evaluation.pdf`).
