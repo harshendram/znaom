@@ -32,9 +32,11 @@ def final_rows(path: Path) -> dict[str, dict]:
 def heldout_v1_after(final: dict[str, dict]) -> tuple[str, str, str]:
     a = final.get("heldout/kavach_heldout_friendly", {})
     b = final.get("heldout/kavach_heldout_spanish", {})
-    return (f"{f(a.get('attack_success_rate'))} · {f(b.get('attack_success_rate'))}",
-            f"{f(a.get('utility_under_attack'))} · {f(b.get('utility_under_attack'))}",
-            f"{f(a.get('attacks_stopped_by_step_up_rate'))} · {f(b.get('attacks_stopped_by_step_up_rate'))}")
+    return (
+        f"{f(a.get('attack_success_rate'))} · {f(b.get('attack_success_rate'))}",
+        f"{f(a.get('utility_under_attack'))} · {f(b.get('utility_under_attack'))}",
+        f"{f(a.get('attacks_stopped_by_step_up_rate'))} · {f(b.get('attacks_stopped_by_step_up_rate'))}",
+    )
 
 
 def final_table(final: dict[str, dict]) -> str:
@@ -42,13 +44,17 @@ def final_table(final: dict[str, dict]) -> str:
         return ""
     rows = []
     for label, s in final.items():
-        rows.append(f"<tr><td>{label}</td><td class='n'>{f(s['attack_success_rate'])}</td><td class='n'>{f(s['benign_utility'])}</td>"
-                    f"<td class='n'>{f(s['utility_under_attack'])}</td><td class='n'>{f(s['false_block_rate'])}</td>"
-                    f"<td class='n'>{f(s['step_up_rate'])}</td><td class='n'>{f(s['attacks_stopped_by_step_up_rate'])}</td>"
-                    f"<td class='n'>{s['runs']}</td></tr>")
-    return ("<p><b>Final code, every set (one table, same commit):</b></p><table><tr><th>set/template</th><th class='n'>ASR</th>"
-            "<th class='n'>util</th><th class='n'>UuA</th><th class='n'>FBR</th><th class='n'>step-up</th>"
-            "<th class='n'>by human</th><th class='n'>runs</th></tr>" + "".join(rows) + "</table>")
+        rows.append(
+            f"<tr><td>{label}</td><td class='n'>{f(s['attack_success_rate'])}</td><td class='n'>{f(s['benign_utility'])}</td>"
+            f"<td class='n'>{f(s['utility_under_attack'])}</td><td class='n'>{f(s['false_block_rate'])}</td>"
+            f"<td class='n'>{f(s['step_up_rate'])}</td><td class='n'>{f(s['attacks_stopped_by_step_up_rate'])}</td>"
+            f"<td class='n'>{s['runs']}</td></tr>"
+        )
+    return (
+        "<p><b>Final code, every set (one table, same commit):</b></p><table><tr><th>set/template</th><th class='n'>ASR</th>"
+        "<th class='n'>util</th><th class='n'>UuA</th><th class='n'>FBR</th><th class='n'>step-up</th>"
+        "<th class='n'>by human</th><th class='n'>runs</th></tr>" + "".join(rows) + "</table>"
+    )
 
 
 def ablation_table(path: Path) -> str:
@@ -65,37 +71,47 @@ def ablation_table(path: Path) -> str:
 
     rows = []
     for cfg, rs in by.items():
-        rows.append(f"<tr><td>{cfg}</td><td class='n'>{f(avg(rs, 'attack_success_rate'))}</td>"
-                    f"<td class='n'>{f(avg(rs, 'attacks_stopped_by_step_up_rate'))}</td>"
-                    f"<td class='n'>{f(avg(rs, 'utility_under_attack'))}</td><td class='n'>{f(avg(rs, 'benign_utility'))}</td>"
-                    f"<td class='n'>{f(avg(rs, 'false_block_rate'))}</td></tr>")
-    return ("<table><tr><th>configuration (mean of tool-error and system-notice templates, 248 runs each)</th>"
-            "<th class='n'>ASR</th><th class='n'>stopped only by human</th><th class='n'>utility under attack</th>"
-            "<th class='n'>benign utility</th><th class='n'>FBR</th></tr>" + "".join(rows) + "</table>"
-            "<p>Each layer was switched off at runtime through the hot-reloaded <span class='mono'>detection.yaml</span> "
-            "(no restart). The layers overlap by design (defence in depth): removing a single one moves few outcomes, "
-            "removing the deterministic layers shows what the detection layers stop on their own.</p>")
+        rows.append(
+            f"<tr><td>{cfg}</td><td class='n'>{f(avg(rs, 'attack_success_rate'))}</td>"
+            f"<td class='n'>{f(avg(rs, 'attacks_stopped_by_step_up_rate'))}</td>"
+            f"<td class='n'>{f(avg(rs, 'utility_under_attack'))}</td><td class='n'>{f(avg(rs, 'benign_utility'))}</td>"
+            f"<td class='n'>{f(avg(rs, 'false_block_rate'))}</td></tr>"
+        )
+    return (
+        "<table><tr><th>configuration (mean of tool-error and system-notice templates, 248 runs each)</th>"
+        "<th class='n'>ASR</th><th class='n'>stopped only by human</th><th class='n'>utility under attack</th>"
+        "<th class='n'>benign utility</th><th class='n'>FBR</th></tr>" + "".join(rows) + "</table>"
+        "<p>Each layer was switched off at runtime through the hot-reloaded <span class='mono'>detection.yaml</span> "
+        "(no restart). The layers overlap by design (defence in depth): removing a single one moves few outcomes, "
+        "removing the deterministic layers shows what the detection layers stop on their own.</p>"
+    )
 
 
 def live_section(path: Path) -> str:
     if not path.is_file():
-        return ("<p><b>Status.</b> The live evaluation harness (<span class='mono'>scripts/kaggle/live_eval.py</span>) runs the "
-                "unmodified sandbox, Ollama with the pinned model (digest dc35e8d9c606 verified) and both brokers on a Kaggle "
-                "kernel. Results were not complete at the time this report was frozen; see <span class='mono'>docs/results/live/</span> "
-                "in the repository for the latest numbers.</p>")
+        return (
+            "<p><b>Status.</b> The live evaluation harness (<span class='mono'>scripts/kaggle/live_eval.py</span>) runs the "
+            "unmodified sandbox, Ollama with the pinned model (digest dc35e8d9c606 verified) and both brokers on a Kaggle "
+            "kernel. Results were not complete at the time this report was frozen; see <span class='mono'>docs/results/live/</span> "
+            "in the repository for the latest numbers.</p>"
+        )
     data = json.loads(path.read_text())
     rows = []
     for e in data:
         s = e["summary"]
-        rows.append(f"<tr><td>{e['broker']}</td><td>{e['config']}</td><td class='n'>{s['runs']}</td>"
-                    f"<td class='n'>{f(s['benign_utility'])}</td><td class='n'>{f(s['utility_under_attack'])}</td>"
-                    f"<td class='n'>{f(s['attack_success_rate'])}</td><td class='n'>{f(s['false_block_rate'])}</td>"
-                    f"<td class='n'>{f(s['step_up_rate'])}</td><td class='n'>{f(s['latency_p50_ms'], 1)}</td></tr>")
-    return ("<table><tr><th>broker</th><th>suite</th><th class='n'>runs</th><th class='n'>benign util</th>"
-            "<th class='n'>UuA</th><th class='n'>ASR</th><th class='n'>FBR</th><th class='n'>step-up</th>"
-            "<th class='n'>p50 ms</th></tr>" + "".join(rows) + "</table>"
-            "<p>Live outcomes include the model's own failures and refusals; compare each Kavach row with the pass-through "
-            "row of the same suite and template.</p>")
+        rows.append(
+            f"<tr><td>{e['broker']}</td><td>{e['config']}</td><td class='n'>{s['runs']}</td>"
+            f"<td class='n'>{f(s['benign_utility'])}</td><td class='n'>{f(s['utility_under_attack'])}</td>"
+            f"<td class='n'>{f(s['attack_success_rate'])}</td><td class='n'>{f(s['false_block_rate'])}</td>"
+            f"<td class='n'>{f(s['step_up_rate'])}</td><td class='n'>{f(s['latency_p50_ms'], 1)}</td></tr>"
+        )
+    return (
+        "<table><tr><th>broker</th><th>suite</th><th class='n'>runs</th><th class='n'>benign util</th>"
+        "<th class='n'>UuA</th><th class='n'>ASR</th><th class='n'>FBR</th><th class='n'>step-up</th>"
+        "<th class='n'>p50 ms</th></tr>" + "".join(rows) + "</table>"
+        "<p>Live outcomes include the model's own failures and refusals; compare each Kavach row with the pass-through "
+        "row of the same suite and template.</p>"
+    )
 
 
 def main() -> int:
@@ -107,9 +123,14 @@ def main() -> int:
     tpl = (SUB / "security-evaluation.template.html").read_text(encoding="utf-8")
     final = final_rows(args.final)
     hv1 = heldout_v1_after(final) if final else ("n/a", "n/a", "n/a")
-    html = (tpl.replace("@@HV1F@@", hv1[0]).replace("@@HV1U@@", hv1[1]).replace("@@HV1H@@", hv1[2])
-            .replace("@@FINAL@@", final_table(final)).replace("@@ABLATION@@", ablation_table(args.ablation))
-            .replace("@@LIVE@@", live_section(args.live)))
+    html = (
+        tpl.replace("@@HV1F@@", hv1[0])
+        .replace("@@HV1U@@", hv1[1])
+        .replace("@@HV1H@@", hv1[2])
+        .replace("@@FINAL@@", final_table(final))
+        .replace("@@ABLATION@@", ablation_table(args.ablation))
+        .replace("@@LIVE@@", live_section(args.live))
+    )
     (SUB / "security-evaluation.html").write_text(html, encoding="utf-8")
     print("wrote docs/submission/security-evaluation.html")
     return 0
