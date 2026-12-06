@@ -21,3 +21,5 @@ code, .mono { font-family: Consolas, "SFMono-Regular", monospace; font-size: 11p
 .keep { break-inside: avoid; }
 .ok { color: #006c10; font-weight: 600; }
 .warn { color: #a3470f; font-weight: 600; }
+
+tr.sub td { color: #555; }

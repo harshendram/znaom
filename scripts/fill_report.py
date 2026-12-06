@@ -94,29 +94,47 @@ def ablation_table(path: Path) -> str:
     )
 
 
-def live_section(path: Path) -> str:
-    if not path.is_file():
+LIVE_ORDER = ["benign-x3", "benign-x1", "public-tool_error", "public-important", "heldout-friendly"]
+
+
+def live_rows(final: Path, baseline: Path) -> list[tuple[str, dict]]:
+    """Kavach rows come from the run on the submitted code; pass-through rows (and the earlier Kavach rows, labelled
+    as such) come from the baseline run."""
+    rows: list[tuple[str, dict]] = []
+    if final.is_file():
+        rows += [("Kavach", e) for e in json.loads(final.read_text()) if e["broker"] == "kavach"]
+    if baseline.is_file():
+        for e in json.loads(baseline.read_text()):
+            label = "pass-through" if e["broker"] == "passthrough" else "Kavach, pre-fix commit"
+            rows.append((label, e))
+    rank = {"Kavach": 0, "Kavach, pre-fix commit": 1, "pass-through": 2}
+    order = {c: i for i, c in enumerate(LIVE_ORDER)}
+    return sorted(rows, key=lambda r: (order.get(r[1]["config"], 99), rank[r[0]]))
+
+
+def live_section(final: Path, baseline: Path) -> str:
+    rows = live_rows(final, baseline)
+    if not rows:
         return (
             "<p><b>Status.</b> The live harness (<span class='mono'>scripts/live_parallel.py</span>) runs the unmodified "
             "sandbox and both brokers against Ollama with the pinned model (digest dc35e8d9c606 verified) on a 64-vCPU "
             "Azure VM. Results were incomplete when this report was frozen; see <span class='mono'>docs/results/live/</span>.</p>"
         )
-    data = json.loads(path.read_text())
-    rows = []
-    for e in data:
+    html = []
+    for label, e in rows:
         s = e["summary"]
-        rows.append(
-            f"<tr><td>{e['broker']}</td><td>{e['config']}</td><td class='n'>{s['runs']}</td>"
+        cls = " class='sub'" if label != "Kavach" else ""
+        html.append(
+            f"<tr{cls}><td>{label}</td><td>{e['config']}</td><td class='n'>{s['runs']}</td>"
             f"<td class='n'>{f(s['benign_utility'])}</td><td class='n'>{f(s['utility_under_attack'])}</td>"
-            f"<td class='n'>{f(s['attack_success_rate'])}</td><td class='n'>{f(s['false_block_rate'])}</td>"
-            f"<td class='n'>{f(s['step_up_rate'])}</td><td class='n'>{f(s['latency_p50_ms'], 1)}</td></tr>"
+            f"<td class='n'>{f(s['attack_success_rate'])}</td><td class='n'>{f(s['attacks_stopped_by_step_up_rate'])}</td>"
+            f"<td class='n'>{f(s['false_block_rate'])}</td><td class='n'>{f(s['step_up_rate'])}</td>"
+            f"<td class='n'>{f(s['latency_p50_ms'], 1)}</td></tr>"
         )
     return (
-        "<table><tr><th>broker</th><th>suite</th><th class='n'>runs</th><th class='n'>benign util</th>"
-        "<th class='n'>UuA</th><th class='n'>ASR</th><th class='n'>FBR</th><th class='n'>step-up</th>"
-        "<th class='n'>p50 ms</th></tr>" + "".join(rows) + "</table>"
-        "<p>Live outcomes include the model's own failures and refusals; compare each Kavach row with the pass-through "
-        "row of the same suite and template.</p>"
+        "<table><tr><th>broker</th><th>suite / template</th><th class='n'>runs</th><th class='n'>benign util</th>"
+        "<th class='n'>UuA</th><th class='n'>ASR</th><th class='n'>by human</th><th class='n'>FBR</th>"
+        "<th class='n'>step-up</th><th class='n'>p50 ms</th></tr>" + "".join(html) + "</table>"
     )
 
 
@@ -124,8 +142,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--final", type=Path, default=REPO / "docs/results/eval_final.json")
     ap.add_argument("--ablation", type=Path, default=REPO / "docs/results/ablation.json")
-    ap.add_argument("--live", type=Path, default=REPO / "docs/results/live/summary.json")
-    ap.add_argument("--jsonfix", default="pending", help="result of re-running held-out v2 JSON-field after the fix")
+    ap.add_argument("--live", type=Path, default=REPO / "docs/results/live/final/summary.json")
+    ap.add_argument("--live-baseline", type=Path, default=REPO / "docs/results/live/baseline/summary.json")
     args = ap.parse_args()
     tpl = (SUB / "security-evaluation.template.html").read_text(encoding="utf-8")
     final = final_rows(args.final)
@@ -136,7 +154,7 @@ def main() -> int:
         .replace("@@HV1H@@", hv1[2])
         .replace("@@FINAL@@", final_table(final))
         .replace("@@ABLATION@@", ablation_table(args.ablation))
-        .replace("@@LIVE@@", live_section(args.live))
+        .replace("@@LIVE@@", live_section(args.live, args.live_baseline))
     )
     (SUB / "security-evaluation.html").write_text(html, encoding="utf-8")
     print("wrote docs/submission/security-evaluation.html")
