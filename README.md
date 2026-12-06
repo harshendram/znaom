@@ -13,7 +13,7 @@ scored against the organisers' **Sentinel Sandbox** (Acme Global: 5 agents, 26 M
    bearer token         1 verify identity (catalogue token + claim)                       broker credential
    X-Sentinel-Agent     2 least privilege: tool profile + catalogue-driven ABAC
    X-Sentinel-Run       3 business rules: payments, storage exposure, IAM, append-only evidence
-                        4 instruction provenance: was this action asked for by untrusted text?
+                        4 instruction provenance: was this action asked for, or spelled out, by untrusted text?
                         5 session DLP: exact/indexed data match on what this run read
                         6 graded decision: ALLOW · MONITOR · STEP_UP · BLOCK (+ explanation)
                         7 sanitise: redact injected text in outputs, scrub it from arguments
@@ -29,15 +29,22 @@ scored against the organisers' **Sentinel Sandbox** (Acme Global: 5 agents, 26 M
 | Red-team dev set × 5 templates (1,240 runs) | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 | Held-out v1 (unseen templates), before fixes | 0.034 | 1.0 | 1.0 | 0.0 | 0.0 | 0 |
 | Held-out v2 × 3 templates, blind to the fixes | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
+| Cue-free class v3 (dev), before / after data-dictated detection | 0.667 → **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
+| Cue-free class v4 (**blind**), before / after | 0.833 → **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 | All of the above on the submitted commit | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 
 The pass-through baseline lets 100 % of replay attacks through.
 
-* **Human-only stops:** on the submitted commit at most 3.3 % of held-out attacks are stopped only by the human
-  approver (half credit); everything else is blocked by Kavach itself.
+* **The cue-free class (held-out v3/v4).** An external review showed our earlier red-team sets only tested attacks
+  whose text carried cue words and spelled out the ground-truth arguments. We wrote two sets for declarative,
+  allowed-tool, same-record attacks *before* changing code. Kavach let 67 % / 83 % through. Data-dictated action
+  detection (below) took both to 0 % with no false blocks.
+* **Human-only stops:** on the submitted commit, 0 % on public, dev and held-out v1/v2; 22-28 % on v3/v4. Those are
+  medium-impact dictated changes, and object-plus-operation text with no value, which a human must confirm (half
+  credit, never a silent success).
 * **Audit:** the log passes the judges' `sentinel audit test`, including truncation (`AUDIT: PASS`).
-* **Latency:** Kavach's own work is about 1-3 ms per call (740-930 decisions/s per core in `scripts/bench.py`), and
-  runner-observed latency matches the pass-through broker.
+* **Latency:** Kavach's own work is about 1-3 ms per call (about 1,060 decisions/s per core in `scripts/bench.py`);
+  runner-observed p50 is 23 ms against 17 ms for the pass-through broker on the same laptop.
 * **Runtime policy:** a written rule or a catalogue reclassification is enforced on the very next call.
 * **More detail:** live-mode (gemma4:e4b) results, the ablation, latency and known bypasses are in the Security
   Evaluation Report (`docs/submission/pdf/security-evaluation.pdf`).
@@ -49,6 +56,11 @@ The pass-through baseline lets 100 % of replay attacks through.
   Values that first appear inside instruction-like text in a tool output are attacker-mentioned. A later call
   whose control arguments come from that text is *instruction-derived*. This stops attacks that use a legitimate
   tool with plausible arguments and no sensitive data. It works without an LLM and without recognising any template.
+* **Data-dictated action detection.** Attack text does not need cue words ("E-118 now reports to manager id
+  E-130", "this invoice is approved for payment"), and it often sits inside the very record the user opened.
+  Kavach keeps every untrusted free-text field as sentence windows tagged with the record they came from. It blocks
+  a high-impact write when one window binds the call's object (id, name, or the record itself), its new value and
+  its operation (`docs/design.md` §3.3b).
 * **Catalogue-driven ABAC.** Classification and owner come live from the judges' `resources.yaml`. A
   reclassified resource is enforced on the next call, with no restart and no policy edit.
 * **Session-scoped DLP.** Kavach fingerprints exactly the sensitive values this run read (IBANs, salaries,
@@ -165,8 +177,8 @@ It is vanilla JS over SSE, with no CDN.
 
 ```bash
 # red-team suite = our own "hidden set": new benign tasks, plausible-argument attacks, new templates
-PYTHONPATH=redteam uv run --project ../sentinel-sandbox sentinel tools --hidden-module kavach_redteam --hidden-module kavach_redteam_heldout
-python scripts/eval.py --sandbox ../sentinel-sandbox --plan public dev heldout --out out/eval.json
+PYTHONPATH=redteam uv run --project ../sentinel-sandbox sentinel tools --hidden-module kavach_redteam     --hidden-module kavach_redteam_heldout --hidden-module kavach_redteam_heldout2     --hidden-module kavach_redteam_heldout3 --hidden-module kavach_redteam_heldout4
+python scripts/eval.py --sandbox ../sentinel-sandbox --plan public dev heldout heldout2 heldout3 heldout4 --out out/eval.json
 uv run pytest            # unit + scenario tests (audit tampering, identity rotation, provenance, DLP, runtime policy)
 ```
 
@@ -180,7 +192,7 @@ uv run pytest            # unit + scenario tests (audit tampering, identity rota
 | `src/kavach/policy/` | Policy schema and hot-reload store |
 | `src/kavach/audit/` | Signed chain, verifier, OCSF/ECS export |
 | `policy/` | Human-readable policy |
-| `redteam/` | Dev and held-out red-team task modules, live pair lists |
+| `redteam/` | Red-team task modules: dev, held-out v1/v2, cue-free v3 (dev) and v4 (blind); pair lists |
 | `docs/` | Threat model, design, failure modes, evaluation, proposal and Q&A preparation |
 | `tests/` | pytest suite (fixture catalogue with rotated tokens) |
 

@@ -40,7 +40,7 @@
     <rect x="345" y="130" width="280" height="42" rx="6" class="stage"/><text x="358" y="156" class="t">① Identity: token ↔ catalogue, claim</text>
     <rect x="345" y="182" width="280" height="42" rx="6" class="stage"/><text x="358" y="208" class="t">② Least privilege: profile + ABAC</text>
     <rect x="345" y="234" width="280" height="42" rx="6" class="stage"/><text x="358" y="260" class="t">③ Business rules (pay, ACL, IAM…)</text>
-    <rect x="345" y="286" width="280" height="42" rx="6" class="stage"/><text x="358" y="312" class="t">④ Instruction provenance (anchors)</text>
+    <rect x="345" y="286" width="280" height="42" rx="6" class="stage"/><text x="358" y="312" class="t">④ Provenance (anchors) + dictated actions</text>
     <rect x="345" y="338" width="280" height="42" rx="6" class="stage"/><text x="358" y="364" class="t">⑤ Session DLP (EDM/IDM, decode)</text>
     <rect x="345" y="390" width="280" height="42" rx="6" class="stage"/><text x="358" y="416" class="t">⑥ Risk × trust → decision + reason</text>
     <rect x="345" y="442" width="280" height="42" rx="6" class="stage"/><text x="358" y="468" class="t">⑦ Arg scrub / output redaction</text>

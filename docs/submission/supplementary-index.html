@@ -22,7 +22,7 @@ collects every link and additional item submitted alongside the proposal, as the
 <tr><th>File</th><th>Contents</th></tr>
 <tr><td>Technical_Proposal.pdf (5 pages)</td><td>Threat model, policy model, architecture, detection, decision logic, novelty, credits</td></tr>
 <tr><td>Architecture_Diagram.pdf / .png</td><td>Broker placement, trust boundaries TB1-TB7, data flows</td></tr>
-<tr><td>Security_Evaluation_Report.pdf (5 pages)</td><td>False-negative and false-block rates, utility, step-up rate, latency p50/p99 against pass-through, live mode, ablation, held-out generalisation, bypass vectors</td></tr>
+<tr><td>Security_Evaluation_Report.pdf (5 pages)</td><td>False-negative and false-block rates, utility, step-up rate, latency p50/p99 against pass-through, live mode, ablation, held-out generalisation, the cue-free attack class before and after data-dictated detection, bypass vectors</td></tr>
 <tr><td>Bronze_Proof.pdf</td><td>Full <span class="mono">sentinel check --suite bronze</span> output ending in BRONZE: PASS, the commit, the audit records of both blocks, and <span class="mono">AUDIT: PASS</span>. Generated at <span class="mono">def34c5</span>; the tag adds results and documents only (<span class="mono">git diff def34c5 v1.0.0-submission -- src policy Dockerfile docker</span> is empty)</td></tr>
 <tr><td>Supplementary_Index.pdf</td><td>This document</td></tr>
 </table>
@@ -35,7 +35,7 @@ collects every link and additional item submitted alongside the proposal, as the
 <tr><td class="mono">docs/failure-modes.md</td><td>Fail-open/closed choice and justification for each of the 26 tools</td></tr>
 <tr><td class="mono">docs/qa-prep.md</td><td>Answers to likely cross-examination questions (bypasses, scaling, key custody)</td></tr>
 <tr><td class="mono">policy/*.yaml</td><td>Human-readable least privilege for all five agents, business rules, runtime overrides, detection parameters</td></tr>
-<tr><td class="mono">redteam/</td><td>Our hidden-set equivalent: dev, held-out v1 and held-out v2 task and template modules, plus live pair lists</td></tr>
+<tr><td class="mono">redteam/</td><td>Our hidden-set equivalent: dev, held-out v1/v2, and the cue-free class v3 (dev) / v4 (blind) written after an external review; plus live pair lists</td></tr>
 <tr><td class="mono">docs/results/</td><td>Raw evaluation outputs behind every number in the report</td></tr>
 </table>
 

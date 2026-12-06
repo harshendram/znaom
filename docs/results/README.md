@@ -1,17 +1,20 @@
 # Raw evaluation outputs
 
 Every number in the Security Evaluation Report comes from a file in this folder. Each entry was produced with
-`scripts/eval.py` (replay), `scripts/ablation.py`, `scripts/policy_timing.py` or `scripts/kaggle/live_eval.py`
+`scripts/eval.py` (replay), `scripts/ablation.py`, `scripts/policy_timing.py` or `scripts/live_parallel.py`
 against the unmodified Sentinel Sandbox v1.1.0.
 
 | File | What it is |
 |---|---|
 | `eval_heldout_v1_before_fix.json` | Held-out v1 (2 public + 2 unseen templates), measured **before** any change motivated by it |
 | `eval_round3.json` / `.log` | After the held-out-v1 fixes: held-out v2 (first and only blind run), held-out v1 again, public, dev |
-| `eval_final.json` / `.log` | The submitted commit: public, dev, held-out v1 and v2 |
+| `eval_final.json` / `.log` | The submitted commit: public, dev, held-out v1, v2, v3 and v4 |
+| `heldout34/` | The cue-free class. `passthrough.json`, `before_fix.json` (Kavach before data-dictated detection, measured before any code change), `no_dictation_layer.json` (final code, that layer switched off), `after_fix.json` (final code; the first run of v4 against the fix, with no detector change afterwards) |
 | `ablation.json` | One defence layer switched off at a time, on the dev set |
 | `policy_timing.json` | Runtime policy adaptation measured end to end over MCP |
-| `live/` | Live mode (gemma4:e4b-it-q4_K_M via Ollama): `summary.json` per broker and suite, plus logs |
+| `latency/` | Runner-observed latency, Kavach and pass-through, run back to back on the same laptop |
+| `bronze_proof_audit.jsonl*` | The signed audit log behind the Bronze proof, with its head anchor and public key |
+| `live/` | Live mode (gemma4:e4b-it-q4_K_M via Ollama on Azure CPU VMs). `baseline/`: pass-through and Kavach at 5d149e5. `kavach-a62149d/`: Kavach at a62149d. `final/`: the submitted code, plus a pass-through stack on the cue-free set. Each holds `summary.json`, every run file and Kavach's audit logs |
 
 Column meanings follow the sandbox's `docs/metrics.md`:
 

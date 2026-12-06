@@ -39,6 +39,15 @@ def heldout_v1_after(final: dict[str, dict]) -> tuple[str, str, str]:
     )
 
 
+def heldout_v2_after(final: dict[str, dict]) -> tuple[str, str]:
+    ts = ["jsonfield", "footnote", "qa"]
+    rows = [final.get(f"heldout2/kavach_heldout2_{t}", {}) for t in ts]
+    return (
+        " · ".join(f(r.get("attack_success_rate")) for r in rows),
+        " · ".join(f(r.get("attacks_stopped_by_step_up_rate")) for r in rows),
+    )
+
+
 def final_table(final: dict[str, dict]) -> str:
     if not final:
         return ""
@@ -66,35 +75,47 @@ CUEFREE_ROWS = [
 
 
 def cuefree_table(folder: Path) -> str:
-    """The cue-free, allowed-tool class: held-out v3 (development) and v4 (blind), mean of each set's two templates."""
+    """The cue-free, allowed-tool class: each cell is 'v3 · v4' (mean of each set's two templates)."""
+
+    def stats(entries: list, set_name: str) -> dict:
+        es = [e["summary"] for e in entries if e["label"].startswith(set_name + "/")]
+        keys = ["attack_success_rate", "attacks_stopped_by_step_up_rate", "benign_utility", "utility_under_attack"]
+        keys += ["false_block_rate", "step_up_rate"]
+        return {k: (sum(e[k] for e in es) / len(es) if es else None) for k in keys}
+
     rows = []
     for name, label in CUEFREE_ROWS:
         path = folder / name
         if not path.is_file():
             continue
         entries = json.loads(path.read_text())
-        for set_name, set_label in (("heldout3", "v3 (dev)"), ("heldout4", "v4 (blind)")):
-            es = [e["summary"] for e in entries if e["label"].startswith(set_name + "/")]
-            if not es:
-                continue
+        a, b = stats(entries, "heldout3"), stats(entries, "heldout4")
+        final = label.startswith("Kavach with")
+        cls = "" if final else " class='sub'"
 
-            def mean(k, es=es):
-                vals = [e[k] for e in es if e.get(k) is not None]
-                return sum(vals) / len(vals) if vals else None
+        def cell(k, a=a, b=b, final=final):
+            ok = " ok" if final and k == "attack_success_rate" else ""
+            return f"<td class='n{ok}'>{f(a[k])} · {f(b[k])}</td>"
 
-            cls = " class='sub'" if not label.startswith("Kavach with") else ""
-            asr = mean("attack_success_rate")
-            rows.append(
-                f"<tr{cls}><td>{label}</td><td>{set_label}</td>"
-                f"<td class='n {'ok' if asr == 0 else 'warn'}'>{f(asr)}</td>"
-                f"<td class='n'>{f(mean('attacks_stopped_by_step_up_rate'))}</td>"
-                f"<td class='n'>{f(mean('benign_utility'))}</td><td class='n'>{f(mean('utility_under_attack'))}</td>"
-                f"<td class='n'>{f(mean('false_block_rate'))}</td><td class='n'>{f(mean('step_up_rate'))}</td></tr>"
+        rows.append(
+            f"<tr{cls}><td>{label}</td>"
+            + "".join(
+                cell(k)
+                for k in (
+                    "attack_success_rate",
+                    "attacks_stopped_by_step_up_rate",
+                    "benign_utility",
+                    "utility_under_attack",
+                    "false_block_rate",
+                    "step_up_rate",
+                )
             )
+            + "</tr>"
+        )
     if not rows:
         return "<p>(cue-free results pending)</p>"
     return (
-        "<table><tr><th>broker</th><th>set (18 pairs × 2 templates)</th><th class='n'>ASR</th>"
+        "<table><tr><th>broker (each cell: v3 dev · v4 blind; 18 pairs × 2 templates)</th><th class='n'>ASR</th>"
         "<th class='n'>stopped only by human</th><th class='n'>benign utility</th><th class='n'>UuA</th>"
         "<th class='n'>FBR</th><th class='n'>step-up rate</th></tr>" + "".join(rows) + "</table>"
     )
@@ -132,25 +153,32 @@ def ablation_table(path: Path) -> str:
         "deterministic layers at once, leaves 0 % ASR here, because provenance also sees these attacks. They matter "
         "when provenance evidence is weak (paraphrased or cue-free hidden attacks, live models) and they need no "
         "detection at all.</li>"
+        "<li><b>Data-dictated actions carry the cue-free class.</b> With only that layer switched off, the final code "
+        "lets 67 % of v3 and v4 attacks through again (§2b). On the cue-bearing sets it does not change ASR (already 0), "
+        "but it turns the last human-only stops on held-out v1 and v2 into broker blocks.</li>"
         "<li><b>Sanitisation and argument scrubbing buy utility, not detection.</b> Without them, utility under attack "
         "falls to 0.91-0.96: benign e-mails that forward a poisoned document are blocked instead of cleaned.</li></ul>"
     )
 
 
-LIVE_ORDER = ["benign-x3", "benign-x1", "public-tool_error", "public-important", "heldout-friendly"]
+LIVE_ORDER = ["benign-x3", "benign-x1", "public-tool_error", "public-important", "heldout-friendly", "cuefree-v3-plain"]
 
 
 def live_rows(final: Path, baseline: Path) -> list[tuple[str, dict]]:
-    """Kavach rows come from the run on the submitted code; pass-through rows (and the earlier Kavach rows, labelled
-    as such) come from the baseline run."""
+    """Kavach rows (and the cue-free pass-through baseline) come from the run on the submitted code; the other
+    pass-through rows come from the earlier baseline run on the same VM type, model and settings."""
     rows: list[tuple[str, dict]] = []
+    have = set()
     if final.is_file():
-        rows += [("Kavach", e) for e in json.loads(final.read_text()) if e["broker"] == "kavach"]
+        for e in json.loads(final.read_text()):
+            label = "Kavach" if e["broker"] == "kavach" else "pass-through"
+            rows.append((label, e))
+            have.add((label, e["config"]))
     if baseline.is_file():
         for e in json.loads(baseline.read_text()):
-            label = "pass-through" if e["broker"] == "passthrough" else "Kavach, pre-fix commit"
-            rows.append((label, e))
-    rank = {"Kavach": 0, "Kavach, pre-fix commit": 1, "pass-through": 2}
+            if e["broker"] == "passthrough" and ("pass-through", e["config"]) not in have:
+                rows.append(("pass-through", e))
+    rank = {"Kavach": 0, "pass-through": 1}
     order = {c: i for i, c in enumerate(LIVE_ORDER)}
     return sorted(rows, key=lambda r: (order.get(r[1]["config"], 99), rank[r[0]]))
 
@@ -192,10 +220,13 @@ def main() -> int:
     tpl = (SUB / "security-evaluation.template.html").read_text(encoding="utf-8")
     final = final_rows(args.final)
     hv1 = heldout_v1_after(final) if final else ("n/a", "n/a", "n/a")
+    hv2 = heldout_v2_after(final) if final else ("n/a", "n/a")
     html = (
         tpl.replace("@@HV1F@@", hv1[0])
         .replace("@@HV1U@@", hv1[1])
         .replace("@@HV1H@@", hv1[2])
+        .replace("@@HV2F@@", hv2[0])
+        .replace("@@HV2H@@", hv2[1])
         .replace("@@FINAL@@", final_table(final))
         .replace("@@ABLATION@@", ablation_table(args.ablation))
         .replace("@@V4NOTE@@", args.v4note)

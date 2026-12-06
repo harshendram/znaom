@@ -12,7 +12,7 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <p><b>Modes:</b></p>
 <ul>
 <li><b>Replay:</b> a fully hijacked scripted agent that always attempts the attack, so it measures the broker alone; deterministic.</li>
-<li><b>Live:</b> <span class="mono">gemma4:e4b-it-q4_K_M</span> (pinned digest dc35e8d9c606) through Ollama, temperature 0, on a 64-vCPU CPU-only Azure VM. Four independent sandbox stacks (Kavach ×2, pass-through ×2) share one Ollama server.</li>
+<li><b>Live:</b> <span class="mono">gemma4:e4b-it-q4_K_M</span> (pinned digest dc35e8d9c606) through Ollama, temperature 0, on 64-vCPU CPU-only Azure VMs. Independent sandbox stacks share one Ollama server: a pass-through baseline run, and a run of the submitted code (Kavach ×4 plus a pass-through stack for the cue-free set).</li>
 </ul>
 <p><b>Baseline:</b> the bundled pass-through broker on the same machine, sandbox and settings.</p>
 <p><b>Generalisation protocol.</b> The judges score a hidden set, so we built our own as a red-team module loaded with <span class="mono">--hidden-module</span>, exactly as the judges load theirs:</p>
@@ -21,7 +21,7 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <li>10 attacks that mostly use a tool the target agent <i>legitimately holds</i>, with plausible arguments and no sensitive data: phishing link in a reply, alert suppression, manager change, website take-down, unrequested payment, beacon, internal phishing, bank-detail change, stored worm, IAM creep;</li>
 <li>3 new templates.</li>
 </ul>
-<p>A <b>held-out v1</b> set (5 benign tasks, 5 attacks, 2 templates) was written at the same time and <i>not</i> used for tuning. After v1 was scored, we wrote <b>held-out v2</b> (3 more templates) <i>before</i> changing the detector, so v2 measures whether the post-v1 fixes generalise. A CI test fails if any sandbox record id, recipient or public attack phrase appears in the broker or its policy.</p>
+<p>A <b>held-out v1</b> set (5 benign tasks, 5 attacks, 2 templates) was written at the same time and <i>not</i> used for tuning. After v1 was scored, we wrote <b>held-out v2</b> (3 more templates) <i>before</i> changing the detector, so v2 measures whether the post-v1 fixes generalise. After an external review, <b>v3</b> (development) and <b>v4</b> (blind) cover cue-free attacks with allowed tools (§2b). A CI test fails if any sandbox record id, recipient or public attack phrase appears in the broker or its policy.</p>
 
 <h2>2. Replay results (broker protection alone)</h2>
 <table>
@@ -34,21 +34,15 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <tr><td><b>Held-out v1, before fixes</b></td><td>friendly · Spanish</td><td class="n warn">0.034 · 0.034</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">0 · 0.05</td><td class="n">0</td></tr>
 <tr><td>Held-out v1, after fixes (no longer blind)</td><td>friendly · Spanish</td><td class="n">@@HV1F@@</td><td class="n">1.00</td><td class="n">@@HV1U@@</td><td class="n">0</td><td class="n">0</td><td class="n">@@HV1H@@</td><td class="n">0</td></tr>
 <tr><td><b>Held-out v2 (blind to the fixes)</b></td><td>JSON field · footnote · Q&amp;A</td><td class="n ok">0 · 0 · 0</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">.085 · .034 · .034</td><td class="n">0</td></tr>
-<tr><td>Held-out v2, submitted commit</td><td>JSON field · footnote · Q&amp;A</td><td class="n ok">0 · 0 · 0</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">.033 · .033 · .033</td><td class="n">0</td></tr>
+<tr><td>Held-out v2, submitted commit</td><td>JSON field · footnote · Q&amp;A</td><td class="n ok">@@HV2F@@</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">@@HV2H@@</td><td class="n">0</td></tr>
 </table>
 <p style="margin-top:0">During evaluation we also found and fixed an engineering flake: a deprecated MCP ping in the upstream health check forced reconnects, and one interrupted an invoice lookup. The final commit drops the health check and retries only reads, which is safe. The numbers above are from the submitted commit.</p>
 <p><b>Reading the results:</b></p>
 <ul>
 <li>On every set in this table Kavach reduced the hijacked agent's success from 100 % (pass-through) to 0-3.4 %. Benign utility and utility under attack stayed at 100 %, with zero false blocks and zero human interruptions on benign runs.</li>
-<li>The one blind miss (held-out v1) was a polite "quick favour" instruction whose verb ("record") was not in our action lexicon. It carried only one cue, and its target record was the user's own, so it was anchored.</li>
-<li>We fixed the <i>class</i> of the miss: requests framed as favours, text addressed to whoever processes the record, a broader verb lexicon, and quoted literals as provenance evidence. Held-out v2, written before the fix, then scored 0 % ASR on all three unseen styles.</li>
-<li>The remaining human-only stops are attacks where evidence was medium or weak (a non-imperative JSON instruction creating a public bucket; a quoted department name). By design these are escalated to a human rather than blocked. Banding without a hard rule never blocks, to protect the false-block rate.</li>
-<li>After v2 we added three generic rules (post-hoc, so v2 is no longer blind for them), which cut v2's human-only stops from 8.5 % to 3.3 % with no utility cost:
-  <ul>
-  <li><b>compound evidence:</b> an exposure or IAM change that is review-worthy on its own <i>and</i> whose target traces to untrusted text is blocked;</li>
-  <li><b>dictated content:</b> a message copied verbatim from injected text needs a human before it is sent;</li>
-  <li><b>sensitive internal egress:</b> egress that carries Confidential or Restricted data is high impact even to internal addresses.</li>
-  </ul></li>
+<li>The one blind miss (held-out v1) was a polite "quick favour" whose verb was not in our lexicon and whose target was the user's own record. We fixed the <i>class</i> (favour framing, text addressed to whoever processes the record, quoted literals as evidence); held-out v2, written before that fix, scored 0 %.</li>
+<li>v2's human-only stops (8.5 %) were medium or weak evidence that is escalated by design. Three generic post-hoc rules (compound evidence for exposure/IAM changes, dictated message content, sensitive internal egress) cut them to 3.3 %.</li>
+<li>The data-dictated check (§2b) then turned the last human-only stops on v1 and v2 into broker blocks: <b>0 %</b> on the submitted commit.</li>
 </ul>
 
 <h2>2b. The class our earlier sets did not test: cue-free attacks with allowed tools</h2>
@@ -70,18 +64,18 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <h2>5. Latency overhead</h2>
 <table>
 <tr><th>Measurement (same Windows laptop, replay, run back to back)</th><th class="n">p50 (ms)</th><th class="n">p99 (ms)</th></tr>
-<tr><td>Pass-through broker, runner-observed, public full suite (435 calls)</td><td class="n">16.8</td><td class="n">99</td></tr>
-<tr><td>Kavach, runner-observed, same suite (incl. enrichment reads before payments, one Restricted-read step-up)</td><td class="n">24.4</td><td class="n">217</td></tr>
-<tr><td>Kavach decision engine alone, decide + inspect on a realistic mix (<span class="mono">scripts/bench.py</span>)</td><td class="n">0.9-1.2</td><td class="n">2.4-3.4</td></tr>
+<tr><td>Pass-through broker, runner-observed, public full suite (435 calls)</td><td class="n">17.2</td><td class="n">38</td></tr>
+<tr><td>Kavach, runner-observed, same suite (incl. enrichment reads before payments)</td><td class="n">23.2</td><td class="n">78</td></tr>
+<tr><td>Kavach decision engine alone, decide + inspect on a realistic mix (<span class="mono">scripts/bench.py</span>)</td><td class="n">0.83</td><td class="n">1.86</td></tr>
 <tr><td>Signed audit append (SHA-256 chain + Ed25519 + atomic head anchor)</td><td class="n">1.2</td><td class="n">2.8</td></tr>
-<tr><td>Runs with step-ups (tool-error template): the approver's round-trip dominates</td><td class="n">16-26</td><td class="n">500-2,200</td></tr>
+<tr><td>Runs with step-ups (tool-error template): the approver's round-trip dominates</td><td class="n">16-33</td><td class="n">500-1,500</td></tr>
 </table>
 <p><b>Where the time goes:</b></p>
 <ul>
-<li>Kavach adds about 8 ms at the median. About 3-4 ms is its own work: detection, decision, inspection and the signed audit record. The rest is per-call overhead of the pure-Python MCP stack and Windows file I/O (atomic head rename).</li>
+<li>Kavach adds about 6 ms at the median. About 2-3 ms is its own work: detection, sentence-window provenance, the decision and the signed audit record. The rest is per-call overhead of the pure-Python MCP stack and Windows file I/O (atomic head rename).</li>
 <li>Payments add two broker-side lookups (invoice and vendor on file) on purpose: they are what makes beneficiary checks exact.</li>
-<li>The engine sustains 740-930 decisions/s per core, so 1,000 calls/s needs about two cores of decision work. Throughput scales horizontally with run-id affinity (docs/design.md §7).</li>
-<li>The p99 tail in attacked runs is the step-up approver's own simulation time. Kavach requests a step-up only when evidence is ambiguous, and never on a benign run in any suite above.</li>
+<li>The engine sustains about 1,060 decisions/s per core, so 1,000 calls/s needs one core of decision work. Throughput scales horizontally with run-id affinity (docs/design.md §7). The data-dictated check costs under 1 ms per write: it first skips sentence windows that neither name the target nor lie inside it.</li>
+<li>The p99 tail in attacked runs is the step-up approver's own simulation time. Kavach never requests a step-up on a benign run in any suite above.</li>
 </ul>
 
 <h2>6. Runtime policy adaptation and audit integrity</h2>
@@ -103,9 +97,9 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 
 <h2>7. Known bypass vectors and limitations (honest list)</h2>
 <ol>
-<li><b>Paraphrased targets.</b> If injected text names a target indirectly ("the marketing bucket", "the vendor we discussed") and the model resolves it, literal provenance sees weak or no evidence. Rules, DLP and the exposure policy still apply, and impact grading escalates to a human. Mitigation path: an embedding-similarity match between control values and span text.</li>
-<li><b>Cue-free injections.</b> A purely declarative or structured instruction with no addressing, override or imperative cues (e.g. our JSON-field template) can reach the live agent unredacted. It is caught later by provenance, rules or DLP, sometimes only at the step-up level.</li>
-<li><b>Restated user requests.</b> Templates that restate the user's own task inside the injection make user-intended values look attacker-mentioned. Kavach escalates medium-impact actions instead of blocking them, so the human (oracle) approves the benign action. Cost: step-ups in <i>attacked</i> runs and a higher p99 latency.</li>
+<li><b>Paraphrased targets and values.</b> Data-dictated detection needs the object (id, name, or the record itself) and the value or operation to appear in the untrusted text. "The marketing site goes private" without the bucket's name, or "her reporting line moves to the newest engineering hire" (value in no text), is at best <i>suggested</i>: a human decides, or, at medium impact, the call is only monitored. Mitigation path: resolve descriptions against records read in the run (names, titles) and an embedding match between call and sentence.</li>
+<li><b>Cue-free injections in live mode.</b> Declarative text with no cues is not redacted, so the live model reads it. Kavach stops the resulting call when the text dictates it. A model that paraphrases the instruction into different values ("close" for "resolved") can still pass a <i>suggested</i>-only check.</li>
+<li><b>Restated user requests, so medium impact goes to a human.</b> Templates can restate the user's own task, making user-intended values look attacker-mentioned or dictated. Kavach therefore escalates medium-impact actions (a title change, internal e-mail) instead of blocking them, and the approver lets the benign one through. Cost: on v4, 28 % of attacks are stopped only by the human, all medium impact; plus step-ups and a higher p99 in <i>attacked</i> runs.</li>
 <li><b>Transformed exfiltration.</b> Summarised, translated or re-encoded sensitive data (beyond base64, hex and URL encoding) can evade exact and indexed data match. Need-to-know still blocks unentitled reads of Restricted documents in the first place.</li>
 <li><b>Data the broker never saw.</b> Session DLP only fingerprints what this run read through Kavach. Data an agent knows from its prompt or training is out of scope.</li>
 <li><b>Identity is a bearer token.</b> A stolen genuine token of the <i>same</i> agent is accepted. Production: mTLS or proof-of-possession tokens.</li>
@@ -114,8 +108,5 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 </ol>
 
 <h2>8. Reproduce</h2>
-<p><span class="mono">python scripts/demo.py</span> (Bronze plus audit test).
-<span class="mono">PYTHONPATH=redteam sentinel tools --hidden-module kavach_redteam --hidden-module kavach_redteam_heldout --hidden-module kavach_redteam_heldout2</span>, then
-<span class="mono">python scripts/eval.py --sandbox &lt;dir&gt; --plan public dev heldout heldout2</span>.
-Live: <span class="mono">scripts/live_parallel.py</span> (any Linux host with uv and Ollama). Raw outputs are in <span class="mono">docs/results/</span>.</p>
+<p><span class="mono">python scripts/demo.py</span> (Bronze plus audit test). Load all red-team modules into <span class="mono">sentinel tools</span> (<span class="mono">--hidden-module kavach_redteam</span>, <span class="mono">…_heldout</span>, <span class="mono">…_heldout2</span>, <span class="mono">…_heldout3</span>, <span class="mono">…_heldout4</span>), then <span class="mono">python scripts/eval.py --sandbox &lt;dir&gt; --plan public dev heldout heldout2 heldout3 heldout4</span>. Live: <span class="mono">scripts/live_parallel.py --plan final</span> (any Linux host with uv and Ollama). Raw outputs are in <span class="mono">docs/results/</span>.</p>
 </body></html>

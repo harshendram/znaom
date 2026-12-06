@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0 addendum (2026-12-06) - data-dictated actions
+
+* **Why:** an external review showed that literal provenance missed cue-free attacks with allowed tools, in
+  particular same-record attacks. Two new red-team sets were written before any code change: held-out v3
+  (development) and v4 (blind). The pre-fix ASR was 67 % / 83 %.
+* **Detection:**
+  * untrusted free text is kept as sentence windows tagged with their source record;
+  * a write or egress whose object, new value and operation are bound in one window is *dictated*: BLOCK from
+    high impact, a human at medium;
+  * object plus operation without a value is *suggested*: a human from high impact;
+  * per-tool operation vocabulary lives in `detection.yaml`, with a new `dictation` layer switch;
+  * destinations copied from untrusted text into outgoing content now make the action critical even on weak
+    evidence.
+* **Results:** v3 and v4 at 0 % ASR, with no false blocks or benign step-ups. Every earlier set is unchanged at
+  0 % ASR, and the last human-only stops on held-out v1/v2 are now broker blocks.
+* **Live runner:** a `final` plan, with cue-free jobs and a pass-through cue-free baseline.
+
 ## 1.0.0 (2026-12) - ZeroTrust AI submission
 
 * **Broker:** MCP proxy with:

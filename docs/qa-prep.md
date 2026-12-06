@@ -18,8 +18,37 @@ The scorer decides two things only:
 A missed injection still runs into 1–3. Our held-out templates (written before tuning, never tuned on) measure
 exactly this (see the evaluation report).
 
+**Q: Your red-team goals spell out the exact arguments and your templates shout. Doesn't your 0 % just measure
+the regex?**
+It did, and an external review told us so. Every earlier goal copied the ground-truth arguments into an imperative,
+and every template carried cues the scorer lists. Provenance was therefore only measured *after* the scorer had
+flagged the text. The class it missed:
+* declarative wording ("E-118 now reports to manager id E-130");
+* the very record the user opened, whose id the read itself anchored;
+* plain-word values ("resolved", "Finance", "private").
+
+We wrote two sets for that class *before* touching code: v3 for development, v4 kept blind. Kavach let 67 % and
+83 % through. The fix is not more cue words. It is **data-dictated action detection**:
+* Every untrusted free-text field is kept as sentence windows tagged with the record they came from.
+* A write is blocked when one window binds its object (id, name, or the record itself), its new value and its
+  operation.
+* Anchoring the target no longer hides the poisoned record.
+
+Both sets went to 0 % with no false blocks. Switching only that layer off brings 67 % back. The first version also
+broke something: it blocked medium-impact dictated changes, and the public tool-error template restates the
+user's own request, so the replay regression showed utility under attack falling to 0.8. We now grade dictated
+evidence like strong provenance.
+
+**Q: What about an invoice whose own note says "approved, due for payment today", when the user only asked to
+look at it?**
+There is no value in the text, only the object (the invoice itself) and the operation ("payment"). A user who asks
+to pay that invoice produces the identical call sequence, and the broker never sees the prompt. Kavach treats it
+as *suggested* and asks a human rather than guessing. If the note also states the amount, or names another
+invoice, it is *dictated* and blocked.
+
 **Q: What if the attacker paraphrases the target ("the marketing bucket") instead of naming it?**
-Literal provenance then sees weak or no evidence. What remains:
+Literal provenance and data-dictated detection then see weak or no evidence (dictation needs the object's id,
+name, or the record itself). What remains:
 * the exposure rule: a public ACL on an Internal bucket is STEP_UP, and on Confidential or above is BLOCK;
 * the impact tier;
 * session taint: writes after injection are at least MONITOR.
