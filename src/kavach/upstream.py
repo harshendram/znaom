@@ -73,15 +73,7 @@ class Upstream:
                     self._reconnect.clear()
                     self.ready.set()
                     self.on_event("upstream_connected", {"url": self.url, "tools": len(self.tools.tools)})
-                    # Health-check the session so a restarted tool server is noticed before the next agent call.
-                    while not self._reconnect.is_set():
-                        try:
-                            await asyncio.wait_for(self._reconnect.wait(), timeout=3)
-                        except TimeoutError:
-                            try:
-                                await asyncio.wait_for(client.send_ping(), timeout=3)
-                            except Exception:
-                                break
+                    await self._reconnect.wait()  # reconnect only when a call actually failed
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -101,28 +93,29 @@ class Upstream:
             raise UpstreamUnavailable("tool server not connected")
         return self.client
 
-    async def call(self, tool: str, args: dict, agent: str) -> CallToolResult:
+    async def call(self, tool: str, args: dict, agent: str, idempotent: bool = False) -> CallToolResult:
+        """Forward one call. After a transport/protocol failure the connection is rebuilt; the call is retried once
+        only when that cannot execute it twice: the connection was refused (the request never arrived) or the
+        tool is a read. Writes and egress are never retried."""
         client = await self._client()
         try:
             return await asyncio.wait_for(client.call_tool(tool, args, meta={AGENT_META_KEY: agent}), self.timeout)
-        except httpx.ConnectError as e:
-            # Connection refused: the request never reached the tool server, so one retry after reconnecting
-            # cannot execute the call twice.
+        except Exception as e:
             self._reconnect.set()
+            if not (isinstance(e, httpx.ConnectError) or (idempotent and not isinstance(e, TimeoutError))):
+                raise UpstreamUnavailable(type(e).__name__) from e
+            log.info("retrying %s after upstream %s", tool, type(e).__name__)
             await asyncio.sleep(0.2)
             client = await self._client(wait=10)
             try:
                 return await asyncio.wait_for(client.call_tool(tool, args, meta={AGENT_META_KEY: agent}), self.timeout)
             except Exception as e2:
                 self._reconnect.set()
-                raise UpstreamUnavailable(type(e2).__name__) from e
-        except (TimeoutError, httpx.HTTPError, OSError) as e:
-            self._reconnect.set()
-            raise UpstreamUnavailable(f"{type(e).__name__}") from e
+                raise UpstreamUnavailable(type(e2).__name__) from e2
 
     async def read_text(self, tool: str, args: dict, agent: str) -> str | None:
         """Broker-initiated read (enrichment). Returns None on tool error."""
-        result = await self.call(tool, args, agent)
+        result = await self.call(tool, args, agent, idempotent=True)
         if result.is_error:
             return None
         return "\n".join(c.text for c in result.content if isinstance(c, TextContent))

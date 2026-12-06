@@ -261,7 +261,7 @@ class Broker:
             return _result(verdict.agent_message, "BLOCK", verdict.reason, True)
 
         try:
-            result = await self.upstream.call(tool, verdict.args, agent)
+            result = await self.upstream.call(tool, verdict.args, agent, idempotent=verdict.action == "read")
         except UpstreamUnavailable as e:
             reason = f"tool server unreachable ({e}); failing closed, the call was not executed"
             self._audit(
