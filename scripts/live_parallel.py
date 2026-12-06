@@ -165,6 +165,12 @@ def main() -> int:
     ap.add_argument("--sandbox", required=True, type=Path)
     ap.add_argument("--kavach", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument(
+        "--plan",
+        choices=["both", "kavach"],
+        default="both",
+        help="both: Kavach and pass-through (2 stacks each); kavach: 4 Kavach stacks, one job each",
+    )
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     pub = str(args.kavach / "redteam" / "pairs_live_public.txt")
@@ -185,6 +191,8 @@ def main() -> int:
         ("passthrough", [tool_err, benign1]),
         ("passthrough", [important, friendly]),
     ]
+    if args.plan == "kavach":
+        plan = [("kavach", [tool_err]), ("kavach", [important]), ("kavach", [benign]), ("kavach", [friendly])]
     summary: list = []
     threads = [threading.Thread(target=run_stack, args=(i, b, jobs, args, summary)) for i, (b, jobs) in enumerate(plan)]
     for t in threads:

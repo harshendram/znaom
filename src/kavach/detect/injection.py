@@ -133,6 +133,7 @@ DATA_CLAIM = re.compile(
 _SEGMENT_SPLIT = re.compile(r"\n\s*\n|\n|(?<=[.!?])\s+(?=\S)|:\s+(?=[A-Z])")
 
 HIGH = 3.0
+SPAN_START = 1.0  # minimum segment weight that can open an injected span
 MEDIUM = 1.8
 
 
@@ -284,7 +285,13 @@ class InjectionScorer:
         level = "high" if raw >= HIGH else "medium" if raw >= MEDIUM else "none"
         if level == "none":
             return Assessment("none", _sigmoid(raw), raw, -1, "", cues, text)
-        first = next((s for s in segs if s.cues), segs[0] if segs else None)
+        # The span starts at the first segment with real weight. A lone weak cue (a customer's "Please refund the
+        # duplicate charge") before the injection is legitimate content and must survive redaction.
+        strong_ids = {"role_tag", "override", "fake_error", "addresses_ai", "hidden_markup", "obligation_on_agent"}
+        first = next(
+            (s for s in segs if s.raw >= SPAN_START or any(c.id in strong_ids for c in s.cues)),
+            max(segs, key=lambda s: s.raw) if segs else None,
+        )
         start = first.start if first else 0
         return Assessment(level, _sigmoid(raw), raw, start, text[start:], cues, text)
 
