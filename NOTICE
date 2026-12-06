@@ -1,0 +1,23 @@
+Kavach - zero-trust MCP security broker
+Copyright 2026 Team Kavach
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product was built for ZeroTrust AI: Securing the Agentic Enterprise (Techfest 2026-27, IIT Bombay, with
+Zscaler) and is tested against the organisers' Sentinel Sandbox.
+
+Third-party work used or adapted (with thanks):
+- Sentinel Sandbox (MIT, Zscaler, Inc.): broker contract, audit contract and the broker-kit request-handling
+  pattern that src/kavach/server.py follows (lowlevel MCP server, decision reported in result _meta).
+- AgentDojo (MIT, Debenedetti et al., ETH Zurich): the benchmark the sandbox is built on; our red-team module
+  (redteam/) registers extra tasks with its task-suite API.
+- MCP Python SDK (MIT, Anthropic/contributors), Starlette (BSD-3), Uvicorn (BSD-3), HTTPX (BSD-3),
+  Pydantic (MIT), PyYAML (MIT), cryptography (Apache-2.0 / BSD).
+
+Research that shaped the design (no code copied): CaMeL (Debenedetti et al., 2025), Progent (Shi et al., 2025),
+MELON (Zhu et al., 2025), Task Shield (Jia et al., 2024), Spotlighting (Hines et al., 2024),
+LLMail-Inject (Abdelnabi et al., 2025), OWASP Top 10 for LLM Applications 2025 and for Agentic Applications 2026,
+MITRE ATLAS.
+
+AI-assisted development: parts of this code base and documentation were written with the help of Claude
+(Anthropic) via Claude Code. The team reviewed, tested and can explain all of it.

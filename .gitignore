@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+# local runtime artefacts (never commit credentials, logs or keys)
+.sentinel/
+runs/
+audit/
+*.jsonl
+*.jsonl.head
+*.jsonl.pub
+*.pem
+*.key
+.env
+.sandbox/
+out/

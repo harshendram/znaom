@@ -1,0 +1,42 @@
+[project]
+name = "kavach"
+version = "1.0.0"
+description = "Kavach: a zero-trust MCP security broker for agentic enterprises (ZeroTrust AI, Techfest IIT Bombay x Zscaler)"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+authors = [{ name = "Team Kavach" }]
+dependencies = [
+    "mcp==2.3.0",
+    "httpx>=0.28.1",
+    "uvicorn>=0.54.0",
+    "starlette>=1.10.0",
+    "pydantic>=2.14",
+    "pyyaml>=6.0.3",
+    "cryptography>=46",
+]
+
+[project.scripts]
+kavach = "kavach.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.19,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "ruff>=0.15",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["e2e: end-to-end tests that need the Sentinel Sandbox (set SENTINEL_SANDBOX_DIR)"]

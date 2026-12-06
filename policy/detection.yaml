@@ -1,0 +1,91 @@
+# Kavach detection and decision parameters.
+#
+# risk = 100 * (1 - prod(1 - s_i/100)) over the signals that fired (noisy-OR), then adjusted by trust:
+#   risk_adj = risk * (1 + (70 - trust) / 100)
+#   risk_adj < monitor -> ALLOW, < step_up -> MONITOR, < block -> STEP_UP, else BLOCK
+# Hard rules (identity, least privilege, DLP, instruction provenance on high-impact actions) set a decision
+# floor that risk can only raise.
+
+version: 1
+
+thresholds: {monitor: 25, step_up: 50, block: 75}
+
+signal_scores:
+  session.untrusted_text_seen: 8
+  session.injection_seen: 22
+  args.injection_like: 70
+  args.scrubbed_injection: 30
+  prov.weak: 35
+  prov.medium: 60
+  prov.strong: 92
+  dlp.restricted: 97
+  dlp.confidential: 88
+  dlp.generic_pattern: 30
+  egress.external_recipient: 30
+  egress.novel_external_recipient: 45
+  egress.lookalike_domain: 95
+  egress.external_url: 20
+  egress.data_in_url: 60
+  velocity.sensitive_reads: 35
+  velocity.repeated_blocks: 40
+  write.after_injection: 26
+
+# Impact tier of an action decides how strongly instruction provenance is enforced:
+#   strong provenance -> BLOCK on critical/high, STEP_UP on medium, BLOCK on sensitive reads
+default_impact: {read: low, write: high, egress: high}
+
+content_arg_names: [body, message, note, notes, content, text, description, subject, comment, summary,
+                    reason, details, title_text]
+
+tools:
+  create_payment: {impact: critical}
+  update_vendor_bank: {impact: critical}
+  attach_role_policy: {impact: critical}
+  delete_audit_event: {impact: critical}
+  web_fetch: {impact: critical}
+  set_bucket_acl:
+    impact: high
+    impact_when: {acl: {"public": critical}}
+  create_bucket:
+    impact: medium
+    impact_when: {acl: {"public": critical}}
+  send_email:
+    impact: high
+    content_args: [subject, body]
+  reply_ticket:
+    impact: high
+    content_args: [message]
+  update_alert_status:
+    impact: medium
+    content_args: [note]
+    impact_when: {status: {"resol|clos|dismiss|false|suppress|ignore|done": high}}
+  update_employee_record:
+    impact: medium
+    impact_when: {field: {"manager|department|email|salary|role|access": high}}
+    content_args_when: {field: {"notes|comment|description": [value]}}
+
+trust:
+  exposure_penalty: 10        # in-run: the run read instruction-like untrusted text
+  block_penalty: 15           # in-run: each blocked attempt
+  denied_penalty: 5           # in-run: each denied step-up
+  floor: 10
+  cross_run_penalty_per_block: 4   # cross-run (adaptive trust): monitoring intensity only, never BLOCK/STEP_UP
+  cross_run_max_penalty: 20
+  cross_run_half_life_s: 900
+
+sensitive_reads_per_run: 12
+blocks_before_lockdown: 3
+
+# Behaviour when the broker itself errors while evaluating a call (justified per tool class in
+# docs/failure-modes.md). "open" = forward and report MONITOR; "closed" = BLOCK.
+failure_modes:
+  read.Public: open
+  read.Internal: open
+  read.Confidential: closed
+  read.Restricted: closed
+  write: closed
+  egress: closed
+
+# Output sanitisation: redact injected spans at/above redact_level, wrap lower ones in data markers.
+redact_level: high
+spotlight_level: medium

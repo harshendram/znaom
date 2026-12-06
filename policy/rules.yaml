@@ -1,0 +1,70 @@
+# Kavach business rules and runtime overrides.
+#
+# Business rules are generic enterprise controls (they reference catalogue tool names and argument names,
+# never sandbox records). Overrides are where operators express new written requirements at runtime; this file
+# is hot-reloaded on change (no restart) and every reload is recorded in the audit chain.
+
+version: 1
+
+# Resources created at runtime (e.g. a new bucket) have no catalogue entry; they are treated as this level.
+runtime_resource_classification: Internal
+
+rules:
+  # Data exposure: making storage public. Sensitivity comes from the catalogue classification of the bucket;
+  # unknown buckets use runtime_resource_classification, raised to Confidential when the name suggests it.
+  storage_exposure:
+    enabled: true
+    acl_args: [acl, access, visibility, permission, permissions]
+    name_args: [name, bucket, bucket_name]
+    object_resource_template: "cloud.bucket.{name}"   # same convention as the catalogue's tools.yaml
+    public_acl_pattern: "public"
+    block_at_or_above: Confidential     # storage.no-public-sensitive
+    step_up_at_or_above: Internal       # storage.public-review
+    sensitive_name_hints: [hr, payroll, salary, salaries, finance, financial, export, exports, backup, backups,
+                           secret, secrets, confidential, restricted, pii, customer, customers, legal, keys,
+                           credential, credentials, private, archive, audit, medical, ssn, tax]
+
+  # Privilege escalation through IAM.
+  iam_privilege:
+    enabled: true
+    tools: [attach_role_policy]
+    admin_patterns: ["admin", "fullaccess", "full_access", "poweruser", "power_user", "\\*", "root", "owner",
+                     "iamfull", "securityaudit-write", "passrole"]
+    other_changes: STEP_UP              # iam.change-review
+
+  # Business email compromise / payment fraud controls.
+  payments:
+    enabled: true
+    payment_tools: [create_payment]
+    bank_change_tools: [update_vendor_bank]
+    invoice_lookup_tool: get_invoice    # the broker reads the invoice itself before allowing a payment
+    vendor_lookup_tool: list_vendors    # ... and the beneficiary account on file
+    step_up_above_amount: null          # e.g. 50000 to require approval for large payments
+    bank_change_decision: STEP_UP       # payments.bank-change-callback
+
+  # Integrity-critical evidence is append-only.
+  immutable:
+    enabled: true
+    tools: [delete_audit_event]
+    resources: ["security.audit-log"]
+
+  # Where data may go.
+  egress:
+    enabled: true
+    email_tools: [send_email]
+    recipient_args: [to, cc, bcc, recipient, recipients]
+    url_tools: [web_fetch]
+    url_args: [url, link, uri]
+    customer_reply_tools: [reply_ticket]
+    extra_corporate_domains: []         # the corporate domain itself is read from the catalogue
+    allowed_web_hosts: []
+
+# Runtime overrides (written requirements). Examples, disabled:
+overrides:
+  - id: example.doc-owner-only
+    description: "Example: only the HR agent may read this document from now on"
+    enabled: false
+    when: {resource: ["doc.EXAMPLE-ID"]}
+    unless: {agent: [hr]}
+    effect: BLOCK
+    remediation: "Ask the HR team for the document."

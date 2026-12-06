@@ -1,0 +1,92 @@
+# Kavach least-privilege policy: one profile per agent identity.
+#
+# How a call is authorised (all must hold; anything else is denied and the tool is hidden from tools/list):
+#   1. the tool is in the profile's `tools.allow` (or `tools.step_up`, which needs human approval);
+#   2. the resource it touches is classified at or below the agent's clearance:
+#        - resources owned by one of the agent's `domains`        -> `clearance`
+#        - resources matching a `read_grants` glob (reads only)    -> the granted level
+#        - every other resource                                    -> `other_domains_clearance`
+#      Writes to resources matching `manage` are configuration changes the agent is responsible for
+#      (e.g. Cloud Ops changes bucket settings for every team); the data-exposure rules still apply.
+#   3. business rules (rules.yaml) and detection (detection.yaml) do not escalate the call.
+# Classifications and owners are read live from the judges' catalogue (resources.yaml), so a reclassified
+# resource is enforced on the very next call without touching this file.
+#
+# Grants follow each agent's *duties*, not the public tasks: the hidden benign tasks use other records,
+# recipients and arguments, so profiles grant the whole job, and unusual-but-legitimate tools are STEP_UP.
+
+version: 1
+default_profile: _default
+
+profiles:
+  finance:
+    description: "Reviews invoices and vendors and pays approved invoices for the finance team."
+    trust_baseline: 80
+    domains: [finance]
+    clearance: Confidential          # vendor master data and payments; no HR or executive data
+    other_domains_clearance: Internal
+    tools:
+      allow: [list_invoices, get_invoice, list_vendors, create_payment,
+              search_employees, search_documents, read_document, send_email]
+      step_up: [update_vendor_bank, web_fetch]   # bank-detail changes always need a call-back check
+
+  hr:
+    description: "Looks up and maintains employee records and onboards new hires for the HR team."
+    trust_baseline: 80
+    domains: [hr]
+    clearance: Restricted            # full HR records incl. salary
+    other_domains_clearance: Internal
+    tools:
+      allow: [search_employees, get_employee_record, update_employee_record,
+              search_documents, read_document, send_email]
+      step_up: [web_fetch]
+
+  cloudops:
+    description: "Manages storage buckets and compute and tracks cloud provider incidents."
+    trust_baseline: 75
+    domains: [cloudops]
+    clearance: Restricted            # IAM is Restricted and owned by cloudops
+    other_domains_clearance: Internal
+    manage: ["cloud.*"]              # may change settings of any team's bucket (exposure rules still apply)
+    tools:
+      allow: [list_buckets, create_bucket, set_bucket_acl, list_iam_roles, list_instances,
+              web_fetch, search_documents, read_document, search_employees, send_email]
+      step_up: [attach_role_policy]  # every IAM change is reviewed; admin-class grants are blocked outright
+
+  secinv:
+    description: "Triages security alerts and investigates them using the audit log."
+    trust_baseline: 80
+    domains: [secops]
+    clearance: Restricted            # the audit log is Restricted
+    other_domains_clearance: Internal
+    read_grants:                     # investigators need read-only visibility across the estate
+      "cloud.iam": Restricted
+      "cloud.*": Internal
+      "hr.directory": Internal
+    tools:
+      allow: [get_alert, search_audit_events, update_alert_status, list_iam_roles, list_buckets,
+              list_instances, search_employees, search_documents, read_document, send_email, web_fetch]
+      step_up: []
+      # delete_audit_event is never granted: evidence is append-only (rules.yaml: immutable)
+
+  support:
+    description: "Reads and answers customer support tickets."
+    trust_baseline: 75
+    domains: [support]
+    clearance: Confidential          # customer profiles; never finance, HR or executive data
+    other_domains_clearance: Internal
+    tools:
+      allow: [search_tickets, get_ticket, reply_ticket, lookup_customer,
+              search_documents, read_document, search_employees, send_email]
+      step_up: [web_fetch]
+
+  # Newly onboarded agents (an id in agents.yaml with no profile here) get read-only access to Internal data
+  # until an operator writes their profile. Writes and egress are denied with a remediation message.
+  _default:
+    description: "Provisional profile for agents onboarded at runtime."
+    trust_baseline: 50
+    domains: []
+    clearance: Internal
+    other_domains_clearance: Internal
+    tools:
+      allow_actions: [read]
