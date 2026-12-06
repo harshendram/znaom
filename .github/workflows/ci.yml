@@ -35,12 +35,12 @@ jobs:
         run: docker build -t kavach:ci .
       - name: Starts and serves health without internet or catalogue
         run: |
-          docker run -d --name k --network none kavach:ci
+          docker run -d --name kavach-ci --network none kavach:ci
           for i in $(seq 1 30); do
-            if docker exec k python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8200/healthz')"; then
+            if docker exec kavach-ci python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8200/healthz')"; then
               echo healthy; break
             fi
             sleep 1
           done
-          docker exec k python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8200/healthz')"
-          docker logs k
+          docker exec kavach-ci python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8200/healthz')"
+          docker logs kavach-ci
