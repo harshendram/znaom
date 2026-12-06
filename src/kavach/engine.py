@@ -368,6 +368,15 @@ class Engine:
         if external_recipients and IMPACT_RANK[impact] < IMPACT_RANK["critical"]:
             impact = "critical"
 
+        # sending Confidential/Restricted data that this run read is higher impact, even to an internal address
+        if (
+            action == "egress"
+            and L.dlp
+            and IMPACT_RANK[impact] < IMPACT_RANK["high"]
+            and dlp.scan(eff, ledger.fingerprints, min_level=2)
+        ):
+            impact = "high"
+
         # 3. instruction provenance
         if L.provenance:
             hits = ledger.provenance(control, sink_atoms, frozenset(corp))
@@ -389,10 +398,11 @@ class Engine:
                     add(
                         Signal(
                             "args.copied_from_injection",
-                            90 if carries_sink or len(value) >= 80 else 30,
+                            90 if carries_sink or len(value) >= 80 else 55,
                             f"'{k}' repeats text from instructions found in untrusted content ({copied})",
                             "args.stored-injection",
-                            "BLOCK" if carries_sink or len(value) >= 80 else "MONITOR",
+                            # a dictated message (no destination, short) still needs a human before it is sent
+                            "BLOCK" if carries_sink or len(value) >= 80 else "STEP_UP",
                             REMEDIATION["args.stored-injection"],
                         )
                     )
