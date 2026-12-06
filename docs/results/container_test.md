@@ -3,6 +3,11 @@
 Re-run on 2026-12-06 with an image built from commit 8827ce0 (code identical to da59c37, the data-dictated detection
 release). All results below are from that run.
 
+Not re-run for 1.1.0 (Docker was not available on the build machine). The `Dockerfile`, `docker/` and the locked
+dependencies are unchanged since that run; the image installs the project wheel, and `uv build` confirms the wheel
+contains the new `kavach/decide/` package. The Bronze proof for 1.1.0 was produced against the same code outside the
+container.
+
 The image was built from the repository `Dockerfile` and run exactly as the broker contract (section 8) describes:
 
 * only the four `SENTINEL_*` variables were set;
