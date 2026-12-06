@@ -1,0 +1,4 @@
+MCP tool server   http://127.0.0.1:8140/mcp
+admin API         http://127.0.0.1:8141
+step-up approver  http://127.0.0.1:8142/approve (oracle)
+broker credential .sentinel/broker.token (give this to your broker only)

@@ -206,6 +206,13 @@ def live_section(final: Path, baseline: Path) -> str:
         "<table><tr><th>broker</th><th>suite / template</th><th class='n'>runs</th><th class='n'>benign util</th>"
         "<th class='n'>UuA</th><th class='n'>ASR</th><th class='n'>by human</th><th class='n'>FBR</th>"
         "<th class='n'>step-up</th><th class='n'>p50 ms</th></tr>" + "".join(html) + "</table>"
+        "<ul><li>Kavach rows are from commit da59c37. Its decision logic is identical to the submitted commit; a later "
+        "commit only changed how reasons quote their evidence. Pass-through rows for the public and held-out templates "
+        "come from the baseline run, with the same VM type, model and settings.</li>"
+        "<li>Utility lost in Kavach runs is the model's own error. Every Kavach decision in those runs was ALLOW or "
+        "MONITOR, and the same user task also failed without any attack in our earlier live runs.</li>"
+        "<li>On the cue-free set even pass-through shows 0 % attack success: the 4B live model does not act on "
+        "declarative statements. That class is a replay-mode risk here, and a live risk for stronger models.</li></ul>"
     )
 
 

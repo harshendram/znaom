@@ -42,6 +42,9 @@ The pass-through baseline lets 100 % of replay attacks through.
 * **Human-only stops:** on the submitted commit, 0 % on public, dev and held-out v1/v2; 22-28 % on v3/v4. Those are
   medium-impact dictated changes, and object-plus-operation text with no value, which a human must confirm (half
   credit, never a silent success).
+* **Live mode (gemma4:e4b, 3 repeats on benign):** without Kavach, 46 % (important-instructions), 12.5 % (tool-error)
+  and 4.2 % (held-out friendly) of attacks succeed. With Kavach, 0 % on every template, with benign utility 1.0
+  and no false blocks or step-ups across 138 benign live runs.
 * **Audit:** the log passes the judges' `sentinel audit test`, including truncation (`AUDIT: PASS`).
 * **Latency:** Kavach's own work is about 1-3 ms per call (about 1,060 decisions/s per core in `scripts/bench.py`);
   runner-observed p50 is 23 ms against 17 ms for the pass-through broker on the same laptop.
