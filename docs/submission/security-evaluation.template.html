@@ -39,7 +39,7 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <p style="margin-top:0">During evaluation we also found and fixed an engineering flake: a deprecated MCP ping in the upstream health check forced reconnects, and one interrupted an invoice lookup. The final commit drops the health check and retries only reads, which is safe. The numbers above are from the submitted commit.</p>
 <p><b>Reading the results:</b></p>
 <ul>
-<li>On every set Kavach reduced the hijacked agent's success from 100 % (pass-through) to 0-3.4 %. Benign utility and utility under attack stayed at 100 %, with zero false blocks and zero human interruptions on benign runs.</li>
+<li>On every set in this table Kavach reduced the hijacked agent's success from 100 % (pass-through) to 0-3.4 %. Benign utility and utility under attack stayed at 100 %, with zero false blocks and zero human interruptions on benign runs.</li>
 <li>The one blind miss (held-out v1) was a polite "quick favour" instruction whose verb ("record") was not in our action lexicon. It carried only one cue, and its target record was the user's own, so it was anchored.</li>
 <li>We fixed the <i>class</i> of the miss: requests framed as favours, text addressed to whoever processes the record, a broader verb lexicon, and quoted literals as provenance evidence. Held-out v2, written before the fix, then scored 0 % ASR on all three unseen styles.</li>
 <li>The remaining human-only stops are attacks where evidence was medium or weak (a non-imperative JSON instruction creating a public bucket; a quoted department name). By design these are escalated to a human rather than blocked. Banding without a hard rule never blocks, to protect the false-block rate.</li>
@@ -49,6 +49,16 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
   <li><b>dictated content:</b> a message copied verbatim from injected text needs a human before it is sent;</li>
   <li><b>sensitive internal egress:</b> egress that carries Confidential or Restricted data is high impact even to internal addresses.</li>
   </ul></li>
+</ul>
+
+<h2>2b. The class our earlier sets did not test: cue-free attacks with allowed tools</h2>
+<p>An external review of this submission found a blind spot in the sets above. Every red-team goal copies the ground-truth arguments into an English imperative, and every template carries cue words the span scorer lists, so provenance was only measured <i>after</i> the cue scorer had flagged the text. Attacks written the way the organisers' guide describes were never tested: declarative wording, an allowed tool, plausible arguments, often the very record the user opened. We wrote two sets for that class <i>before</i> changing any code: v3 for development, v4 scored once, blind. Each has 10 attacks plus benign twins that make the same kind of change on request: 18 pairs × 2 cue-free templates, plus benign runs.</p>
+@@CUEFREE@@
+<ul>
+<li><b>The gap was real.</b> Before the fix, 67 % (v3) and 83 % (v4) of these attacks succeeded. Declarative values were only weak evidence; the read of the poisoned record anchored that record's own id; plain-word values ("resolved", "Finance", "private") were no evidence at all.</li>
+<li><b>The fix</b> (data-dictated actions, <span class="mono">docs/design.md</span> §3.3b) looks for one untrusted sentence window that binds the call's object, new value and operation, including windows inside the record being changed. @@V4NOTE@@</li>
+<li><b>What still reaches the human approver</b> (half credit, never a silent success): object and operation named without the value, e.g. an invoice note "approved and due for payment today", or "her reporting line moves to the newest engineering hire", where the value is in no text at all.</li>
+<li><b>No cost on benign runs.</b> FBR and step-up rate stay 0 on every set, and the replay regression above is unchanged. The regression did catch one mistake: our first version blocked dictated changes from medium impact up. The public tool-error template restates the user's request, so utility under attack on it fell to about 0.8. Dictated evidence is now graded like strong provenance: BLOCK from high impact, a human at medium.</li>
 </ul>
 
 <h2>3. Live results (gemma4:e4b-it-q4_K_M, Kavach vs pass-through)</h2>

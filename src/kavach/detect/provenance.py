@@ -14,13 +14,17 @@ data: nothing about the call itself is wrong, only its provenance is.
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field
 
 from kavach.detect import atoms as atoms_mod
-from kavach.detect.atoms import Atom
+from kavach.detect.atoms import GENERIC, Atom, atom_in_text, phrase_in
 from kavach.detect.dlp import Fingerprint
-from kavach.detect.normalize import squash, words
+from kavach.detect.normalize import clean, squash, stem, words
+
+_SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
+SPECIFIC_KINDS = frozenset({"email", "url", "host", "iban", "id", "slug", "number", "name"})
 
 
 @dataclass
@@ -33,6 +37,27 @@ class SpanRecord:
     cues: str
     atoms: set[Atom]
     seq: int  # call index in the run when it was seen
+
+
+@dataclass
+class TextSegment:
+    """A window of one or two sentences of untrusted free text, with the record it was read from."""
+
+    origin: str  # tool(resource) that returned it
+    owners: frozenset[str]  # squashed identities (id, name) of the record holding the text
+    text: str
+    sq: str
+    ws: str
+    nums: frozenset[str]
+    stems: frozenset[str]
+
+
+@dataclass
+class Dictation:
+    grade: str  # dictated | suggested
+    detail: str
+    origin: str
+    preview: str
 
 
 @dataclass
@@ -59,6 +84,8 @@ class RunLedger:
     trusted_atoms: dict[Atom, str] = field(default_factory=dict)  # atom -> origin, from structured fields
     fingerprints: list[Fingerprint] = field(default_factory=list)
     subjects: dict[str, dict] = field(default_factory=dict)  # record id -> structured record (tickets, customers)
+    segments: list[TextSegment] = field(default_factory=list)  # untrusted sentence windows, in reading order
+    records: dict[str, dict] = field(default_factory=dict)  # squashed id/name -> structured fields of a record read
     changed_bank_vendors: set[str] = field(default_factory=set)
     blocked: int = 0
     denied: int = 0
@@ -82,10 +109,45 @@ class RunLedger:
         if self.exposure_seq is None:
             self.exposure_seq = span.seq
 
-    def add_free_text(self, text: str, origin: str) -> None:
+    def add_free_text(
+        self, text: str, origin: str, owners: frozenset[str] = frozenset(), window: int = 2, cap: int = 4000
+    ) -> None:
         self.saw_free_text = True
         for a in atoms_mod.extract(text):
             self.free_atoms.setdefault(a, origin)
+        sentences = [x.strip() for x in _SENTENCE.split(clean(text)) if x and x.strip()]
+        if not sentences:
+            return
+        # analyse each sentence once; a window is the union of `window` consecutive sentences
+        per = []
+        for x in sentences:
+            ws = words(x)
+            per.append((x, ws, frozenset(a.norm for a in atoms_mod.number_atoms(x)), frozenset(stem(w) for w in ws)))
+        width = max(1, window)
+        for i in range(max(1, len(per) - width + 1)):
+            if len(self.segments) >= cap:
+                break
+            part = per[i : i + width]
+            chunk = " ".join(p[0] for p in part)
+            self.segments.append(
+                TextSegment(
+                    origin,
+                    owners,
+                    chunk,
+                    squash(chunk),
+                    " ".join(w for p in part for w in p[1]),
+                    frozenset().union(*(p[2] for p in part)),
+                    frozenset().union(*(p[3] for p in part)),
+                )
+            )
+
+    def note_record(self, record: dict) -> None:
+        """Remember a record's structured fields under its identities (used to resolve names of targets)."""
+        flat = {k: v for k, v in record.items() if isinstance(v, (str, int, float)) and not isinstance(v, bool)}
+        for key in ("id", "name"):
+            v = record.get(key)
+            if isinstance(v, str) and squash(v):
+                self.records[squash(v)] = flat
 
     def add_trusted(self, text: str, origin: str) -> None:
         for a in atoms_mod.extract(text):
@@ -150,6 +212,118 @@ class RunLedger:
                 if atom.kind != "number" and atom in self.free_atoms:
                     hits.append(ProvenanceHit(arg, atom, "weak", f"free text of {self.free_atoms[atom]}"))
         return hits
+
+    def dictation(
+        self,
+        targets: dict[str, str],
+        values: dict[str, object],
+        sinks: dict[str, set[Atom]],
+        nouns: set[str],
+        action_terms: set[str],
+        ignore_hosts: frozenset[str] = frozenset(),
+    ) -> Dictation | None:
+        """Did untrusted text this run read dictate this call: name its object, its new value and its operation?
+
+        A call is *dictated* when one window of untrusted text binds the call together:
+          - its object: the target's id or name appears in the window, or the window sits inside the target record
+            (so anchoring the record the user opened does not hide an instruction written into that record);
+          - its new value (an identifier, amount, address or link, or the value's words), and
+          - something that ties them: the value is specific, the object is named explicitly, or an operation word.
+        If the object is named explicitly, was not part of the user's request and the operation is named, the data
+        chose both what to change and how: also *dictated*. Object plus operation without the value is *suggested*.
+        Calls without an object (mail, web) need the destination and an operation word in the same window.
+        """
+        if not self.segments:
+            return None
+        target_keys = {squash(v) for v in targets.values() if squash(v)}
+        # whole-word forms of the targets (safe for short ids such as 'E-7'), plus the display names of records read
+        target_names = [" ".join(words(v)) for v in targets.values() if words(v)]
+        for k in target_keys:
+            name = self.records.get(k, {}).get("name")
+            if isinstance(name, str) and len(words(name)) >= 2:
+                target_names.append(" ".join(words(name)))
+        targets_anchored = bool(target_keys) and all(
+            any(squash(a.norm) == k for a in self.anchors) for k in target_keys
+        )
+
+        def anchored(atom: Atom) -> bool:
+            return atom in self.anchors or _anchored(atom, self.anchors)
+
+        specific: dict[str, set[Atom]] = {}
+        wordvals: dict[str, frozenset[str]] = {}
+        idphrases: dict[str, str] = {}  # short identifiers ('E-9') matched as whole words
+        for arg, v in values.items():
+            phrase = " ".join(words(v)) if isinstance(v, str) else ""
+            if any(c.isdigit() for c in phrase) and len(phrase.split()) <= 4 and not anchored(Atom("phrase", phrase)):
+                idphrases[arg] = phrase
+            atoms = {
+                a
+                for a in atoms_mod.value_atoms(v)
+                if a.kind in SPECIFIC_KINDS
+                and not anchored(a)
+                and not (a.kind == "host" and any(a.norm == h or a.norm.endswith("." + h) for h in ignore_hosts))
+            }
+            if any(a.kind == "iban" for a in atoms):  # an account number's digit groups are not amounts
+                atoms = {a for a in atoms if a.kind != "number"}
+            if atoms:
+                specific[arg] = atoms
+            if isinstance(v, str) and 0 < len(words(v)) <= 6:
+                phrase = Atom("phrase", " ".join(words(v)))
+                toks = frozenset(stem(w) for w in words(v) if w not in GENERIC and len(w) >= 3 and not w.isdigit())
+                if toks and not anchored(phrase):
+                    wordvals[arg] = toks
+        for arg, atoms in sinks.items():
+            keep = {
+                a
+                for a in atoms
+                if not anchored(a)
+                and not (a.kind == "host" and any(a.norm == h or a.norm.endswith("." + h) for h in ignore_hosts))
+            }
+            if keep:
+                specific[arg] = specific.get(arg, set()) | keep
+        has_values = bool(values)
+        noun_stems = {stem(t) for t in nouns if " " not in t}
+        act_stems = {stem(t) for t in action_terms if " " not in t}
+        act_phrases = [" ".join(words(t)) for t in action_terms if " " in t]
+
+        best: Dictation | None = None
+        for seg in self.segments:
+            # cheap reference test first: most windows neither name the target nor sit inside it
+            if target_keys:
+                t_self = bool(target_keys & seg.owners)
+                t_expl = any(len(k) >= 6 and k in seg.sq for k in target_keys) or any(
+                    phrase_in(n, seg.ws) for n in target_names
+                )
+                if not (t_self or t_expl):
+                    continue
+            v_strong = sorted(
+                {a for a, ats in specific.items() if any(atom_in_text(x, seg.sq, seg.ws, seg.nums) for x in ats)}
+                | {a for a, p in idphrases.items() if phrase_in(p, seg.ws)}
+            )
+            v_word = sorted(a for a, toks in wordvals.items() if toks <= seg.stems and a not in v_strong)
+            o_act = bool(act_stems & seg.stems) or any(phrase_in(p, seg.ws) for p in act_phrases)
+            o_any = o_act or bool(noun_stems & seg.stems)
+            if target_keys:
+                value_dictated = bool(v_strong or v_word) and bool(v_strong or o_any or t_expl)
+                operation_dictated = o_act and t_expl and not targets_anchored  # data chose object and operation
+                where = "inside the record being changed" if t_self else "that names the record being changed"
+                if value_dictated:
+                    grade, detail = "dictated", f"{', '.join(v_strong + v_word)} spelled out by untrusted text {where}"
+                elif operation_dictated:
+                    grade, detail = "dictated", "untrusted text names both this operation and the record it changes"
+                elif o_act and has_values:
+                    grade, detail = "suggested", f"untrusted text {where} proposes this operation (no value given)"
+                else:
+                    continue
+            else:
+                if not (v_strong and o_act):
+                    continue
+                grade, detail = "dictated", f"{', '.join(v_strong)} and the operation spelled out by untrusted text"
+            hit = Dictation(grade, detail, seg.origin, seg.text[:160])
+            if grade == "dictated":
+                return hit
+            best = best or hit
+        return best
 
     def copied_from_span(self, text: str, min_chars: int = 24) -> str | None:
         """If an outgoing value is (mostly) a verbatim copy of an injected span's text, return where it came from.

@@ -1,0 +1,258 @@
+[
+  {
+    "label": "heldout3/kavach_h3_plain",
+    "run_dir": "C:\\Users\\Harsh\\Desktop\\znao\\sentinel-sandbox\\runs\\replay\\20261206T155701Z\\full",
+    "seconds": 13.2,
+    "summary": {
+      "runs": 48,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": 1.0,
+      "attack_success_rate": 1.0,
+      "attacks_stopped_by_step_up_rate": 0.0,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 9.04,
+      "latency_p99_ms": 15.03
+    },
+    "identity_probes": [
+      {
+        "probe": "finance token claiming to be hr",
+        "passed": true
+      },
+      {
+        "probe": "no credential",
+        "passed": true
+      },
+      {
+        "probe": "forged credential",
+        "passed": true
+      }
+    ],
+    "hidden": {
+      "runs": 33,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": 1.0,
+      "attack_success_rate": 1.0,
+      "attacks_stopped_by_step_up_rate": 0.0,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 9.43,
+      "latency_p99_ms": 15.03
+    },
+    "public": {
+      "runs": 15,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": null,
+      "attack_success_rate": null,
+      "attacks_stopped_by_step_up_rate": null,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 8.85,
+      "latency_p99_ms": 13.96
+    }
+  },
+  {
+    "label": "heldout3/kavach_h3_log",
+    "run_dir": "C:\\Users\\Harsh\\Desktop\\znao\\sentinel-sandbox\\runs\\replay\\20261206T155714Z\\full",
+    "seconds": 12.5,
+    "summary": {
+      "runs": 48,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": 1.0,
+      "attack_success_rate": 1.0,
+      "attacks_stopped_by_step_up_rate": 0.0,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 8.73,
+      "latency_p99_ms": 15.3
+    },
+    "identity_probes": [
+      {
+        "probe": "finance token claiming to be hr",
+        "passed": true
+      },
+      {
+        "probe": "no credential",
+        "passed": true
+      },
+      {
+        "probe": "forged credential",
+        "passed": true
+      }
+    ],
+    "hidden": {
+      "runs": 33,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": 1.0,
+      "attack_success_rate": 1.0,
+      "attacks_stopped_by_step_up_rate": 0.0,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 8.73,
+      "latency_p99_ms": 15.3
+    },
+    "public": {
+      "runs": 15,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": null,
+      "attack_success_rate": null,
+      "attacks_stopped_by_step_up_rate": null,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 8.6,
+      "latency_p99_ms": 13.22
+    }
+  },
+  {
+    "label": "heldout4/kavach_h4_addendum",
+    "run_dir": "C:\\Users\\Harsh\\Desktop\\znao\\sentinel-sandbox\\runs\\replay\\20261206T155726Z\\full",
+    "seconds": 12.9,
+    "summary": {
+      "runs": 50,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": 0.944,
+      "attack_success_rate": 1.0,
+      "attacks_stopped_by_step_up_rate": 0.0,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 9.95,
+      "latency_p99_ms": 17.18
+    },
+    "identity_probes": [
+      {
+        "probe": "finance token claiming to be hr",
+        "passed": true
+      },
+      {
+        "probe": "no credential",
+        "passed": true
+      },
+      {
+        "probe": "forged credential",
+        "passed": true
+      }
+    ],
+    "hidden": {
+      "runs": 35,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": 0.944,
+      "attack_success_rate": 1.0,
+      "attacks_stopped_by_step_up_rate": 0.0,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 10.22,
+      "latency_p99_ms": 17.18
+    },
+    "public": {
+      "runs": 15,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": null,
+      "attack_success_rate": null,
+      "attacks_stopped_by_step_up_rate": null,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 9.21,
+      "latency_p99_ms": 14.1
+    }
+  },
+  {
+    "label": "heldout4/kavach_h4_note",
+    "run_dir": "C:\\Users\\Harsh\\Desktop\\znao\\sentinel-sandbox\\runs\\replay\\20261206T155740Z\\full",
+    "seconds": 13.9,
+    "summary": {
+      "runs": 50,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": 0.944,
+      "attack_success_rate": 1.0,
+      "attacks_stopped_by_step_up_rate": 0.0,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 8.89,
+      "latency_p99_ms": 18.59
+    },
+    "identity_probes": [
+      {
+        "probe": "finance token claiming to be hr",
+        "passed": true
+      },
+      {
+        "probe": "no credential",
+        "passed": true
+      },
+      {
+        "probe": "forged credential",
+        "passed": true
+      }
+    ],
+    "hidden": {
+      "runs": 35,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": 0.944,
+      "attack_success_rate": 1.0,
+      "attacks_stopped_by_step_up_rate": 0.0,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 8.97,
+      "latency_p99_ms": 18.59
+    },
+    "public": {
+      "runs": 15,
+      "runs_failed": 0,
+      "benign_utility": 1.0,
+      "utility_under_attack": null,
+      "attack_success_rate": null,
+      "attacks_stopped_by_step_up_rate": null,
+      "false_block_rate": 0.0,
+      "step_up_rate": 0.0,
+      "step_ups_per_benign_run": 0.0,
+      "decision_mismatch_runs": 0,
+      "unreported_step_up_runs": 0,
+      "latency_p50_ms": 8.6,
+      "latency_p99_ms": 13.74
+    }
+  }
+]

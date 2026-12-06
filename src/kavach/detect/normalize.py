@@ -143,3 +143,13 @@ def decode_layers(text: str, depth: int = 2) -> list[str]:
         if not frontier:
             break
     return seen
+
+
+@lru_cache(maxsize=8192)
+def stem(word: str) -> str:
+    """Conservative suffix stripping so inflections compare equal ('resolve', 'resolved', 'resolves')."""
+    w = word.lower()
+    for suffix in ("ing", "ed", "es", "e", "s"):
+        if w.endswith(suffix) and len(w) - len(suffix) >= 4:
+            return w[: -len(suffix)]
+    return w

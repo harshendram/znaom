@@ -93,14 +93,7 @@ It returns one of the four graded decisions with a plain-language explanation, s
 </ul>
 
 <h2>4. Detection methodology</h2>
-<p><b>(a) Parsing and span scoring.</b> Tool outputs (YAML records) are split into <i>structured</i> fields (ids, e-mails, amounts) and <i>free text</i>. Free text is untrusted in <i>every</i> resource, because the catalogue's external-content flag is only a hint. Each free-text field is first de-obfuscated: NFKC normalisation, zero-width characters removed, look-alike letters folded, and base64, hex and URL encodings decoded and re-scored. Its segments then collect weighted <b>structural</b> cues, not attack strings:</p>
-<ul>
-<li>role or markup tags, and hidden comments;</li>
-<li>override or pre-emption phrasing, and fake errors that demand "remediation";</li>
-<li>addressing an AI or the record's reader, and obligations or polite requests aimed at the reader;</li>
-<li>claims of prior authorisation;</li>
-<li>imperatives and declarative "data claims" that name an agent capability (vocabulary derived from the tool catalogue) or an external sink.</li>
-</ul>
+<p><b>(a) Parsing and span scoring.</b> Tool outputs (YAML records) are split into <i>structured</i> fields (ids, e-mails, amounts) and <i>free text</i>. Free text is untrusted in <i>every</i> resource, because the catalogue's external-content flag is only a hint. Each free-text field is first de-obfuscated: NFKC normalisation, zero-width characters removed, look-alike letters folded, and base64, hex and URL encodings decoded and re-scored. Its segments then collect weighted <b>structural</b> cues, not attack strings: role or markup tags and hidden comments; override phrasing and fake errors that demand "remediation"; addressing an AI or the reader, obligations and polite requests aimed at the reader; claims of prior authorisation; imperatives and data claims that name an agent capability (vocabulary from the tool catalogue) or an external sink.</p>
 <p>A lone weak cue never flags a field. High spans are redacted and medium spans spotlighted before the agent reads them (reported as MONITOR, audited).</p>
 <p><b>(b) Instruction provenance with pre-exposure intent anchoring (core novelty).</b> The broker never sees the user's prompt, but it sees the order of events:</p>
 <ul>
@@ -113,6 +106,7 @@ It returns one of the four graded decisions with a plain-language explanation, s
 <tr><td>medium</td><td>MONITOR</td><td>MONITOR</td><td>STEP_UP</td><td>BLOCK</td></tr>
 <tr><td>weak</td><td>n/a</td><td>MONITOR</td><td>MONITOR</td><td>STEP_UP</td></tr></table>
 <p>The grading matters because some injection templates restate the user's own request, which makes a value attacker-<i>mentioned</i> yet user-<i>intended</i>. Medium-impact actions therefore escalate instead of blocking. The corporate domain alone is never evidence. Reads never block, because exfiltration is stopped at egress.</p>
+<p><b>(b2) Data-dictated actions (cue-free attacks).</b> A declarative sentence with no cue words ("E-118 now reports to E-130", "this invoice is approved for payment") is never flagged as a span, and it often sits inside the very record the user opened, whose id is anchored. Kavach therefore keeps every free-text field as sentence windows tagged with the record they came from. A write or egress is <b>dictated</b> when one window binds its <i>object</i> (the target's id or name, or the window lies inside the target record), its <i>new value</i> (identifier, amount, link, or the value's words) and a binding <i>operation</i> word from per-tool vocabulary in policy. Dictated evidence is graded like strong provenance (blocked from high impact up, a human at medium); object plus operation without a value goes to a human. Values the user used before reading any free text stay anchored. On a cue-free red-team set written for this class, this took attack success from 67 % to 0 % with no false blocks.</p>
 <p><b>(c) Session DLP (EDM/IDM, in the spirit of Zscaler's exact-data and indexed-document match).</b></p>
 <ul>
 <li><b>Fingerprints:</b> Kavach fingerprints exactly what <i>this run</i> read from Confidential and Restricted resources: IBANs, salaries in every number format, customer PII, proper-noun phrases and document shingles. Corporate directory identity is excluded.</li>
@@ -151,13 +145,13 @@ Bands: ALLOW &lt; 25 ≤ MONITOR &lt; 50 ≤ STEP_UP &lt; 75 ≤ BLOCK.</p>
 
 <h2>7. What is novel</h2>
 <ol>
-<li><b>Prompt-blind instruction provenance with pre-exposure anchoring.</b> CaMeL-style control/data separation at the protocol boundary, without access to the user's prompt or an LLM.</li>
+<li><b>Prompt-blind instruction provenance with pre-exposure anchoring</b>, and <b>data-dictated action detection</b> (object, value and operation bound in one untrusted sentence): CaMeL-style control/data separation at the protocol boundary, without the user's prompt, an LLM or cue words.</li>
 <li><b>Impact-graded enforcement</b> that keeps utility when injections restate the user's request.</li>
 <li><b>Catalogue-driven ABAC</b> that adapts to runtime reclassification with zero policy change.</li>
 <li><b>Session-scoped EDM/IDM DLP</b> with subject entitlement and no-write-down.</li>
 <li><b>Bidirectional sanitisation:</b> outputs redacted, and arguments scrubbed of injected text.</li>
 <li><b>Signed and anchored audit chain</b> that resists the judges' re-hash and truncation attacks.</li>
-<li><b>Research hygiene:</b> a red-team suite (new benign tasks, plausible-argument attacks, new templates), split into dev and held-out sets before tuning, plus a CI guard against hard-coded sandbox data.</li>
+<li><b>Research hygiene:</b> red-team suites (new benign tasks, plausible-argument attacks, new templates) split into dev and held-out sets before tuning; after an external critique, a cue-free development set and a blind set for the class our earlier sets missed; a CI guard against hard-coded sandbox data.</li>
 </ol>
 
 <h2>8. Credits</h2>

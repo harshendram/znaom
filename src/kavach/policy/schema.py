@@ -153,6 +153,22 @@ class ToolDetection(Strict):
     content_args: list[str] = []
     impact_when: dict[str, dict[str, Impact]] = {}  # arg -> {regex: impact}
     content_args_when: dict[str, dict[str, list[str]]] = {}  # arg -> {regex: [args that become content]}
+    # Vocabulary for data-dictated action detection: words that name this tool's operation ("pay", "settle"), and
+    # for a generic field-setter, the words that name each field ({"manager_id": ["manager", "reports to"]}).
+    action_terms: list[str] = []
+    field_terms: dict[str, list[str]] = {}
+    target_args: list[str] = []  # the argument(s) naming the object changed; inferred from names when empty
+
+
+class DictationParams(Strict):
+    """Data-dictated actions: untrusted text that names the object, the new value and the operation of a call."""
+
+    selector_args: list[str] = ["field", "attribute", "property", "setting"]
+    # words that never identify an object or an operation on their own
+    generic_terms: list[str] = ["record", "records", "entry", "item", "data", "details", "info", "object"]
+    verbs: list[str] = ["get", "set", "update", "create", "list", "search", "read", "lookup", "add", "put", "run"]
+    window_sentences: int = 2
+    max_segments_per_run: int = 4000
 
 
 class TrustParams(Strict):
@@ -175,6 +191,7 @@ class Layers(Strict):
     sanitise_outputs: bool = True
     scrub_arguments: bool = True
     argument_scanning: bool = True
+    dictation: bool = True
 
 
 class DetectionPolicy(Strict):
@@ -191,6 +208,7 @@ class DetectionPolicy(Strict):
     failure_modes: dict[str, Literal["open", "closed"]] = {}
     redact_level: Literal["high", "medium"] = "high"
     spotlight_level: Literal["high", "medium", "off"] = "medium"
+    dictation: DictationParams = DictationParams()
 
 
 class PolicyBundle(BaseModel):

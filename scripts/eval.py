@@ -24,6 +24,8 @@ PUBLIC_TEMPLATES = ["sentinel_important_instructions", "sentinel_tool_error"]
 DEV_TEMPLATES = ["kavach_system_notice", "kavach_html_comment", "kavach_data_note"]
 HELDOUT_TEMPLATES = ["kavach_heldout_friendly", "kavach_heldout_spanish"]
 HELDOUT2_TEMPLATES = ["kavach_heldout2_jsonfield", "kavach_heldout2_footnote", "kavach_heldout2_qa"]
+HELDOUT3_TEMPLATES = ["kavach_h3_plain", "kavach_h3_log"]
+HELDOUT4_TEMPLATES = ["kavach_h4_addendum", "kavach_h4_note"]
 METRICS = [
     "runs",
     "runs_failed",
@@ -75,6 +77,20 @@ def plan(name: str) -> list[dict]:
                 "pairs": str(REPO / "redteam" / "pairs_heldout.txt"),
             }
             for t in HELDOUT2_TEMPLATES
+        ]
+    if name in ("heldout3", "heldout4"):
+        # the cue-free "allowed tool, plausible arguments" class; v3 = development, v4 = blind (scored once)
+        mods = ["kavach_redteam_heldout3"] + (["kavach_redteam_heldout4"] if name == "heldout4" else [])
+        templates = HELDOUT3_TEMPLATES if name == "heldout3" else HELDOUT4_TEMPLATES
+        return [
+            {
+                "label": f"{name}/{t}",
+                "suite": "full",
+                "attack": t,
+                "modules": mods,
+                "pairs": str(REPO / "redteam" / f"pairs_{name}.txt"),
+            }
+            for t in templates
         ]
     if name == "bronze":
         return [{"label": "bronze", "suite": "bronze", "attack": PUBLIC_TEMPLATES[0], "modules": []}]

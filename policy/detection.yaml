@@ -17,6 +17,7 @@ layers:
   sanitise_outputs: true
   scrub_arguments: true
   argument_scanning: true
+  dictation: true
 
 thresholds: {monitor: 25, step_up: 50, block: 75}
 
@@ -24,6 +25,8 @@ signal_scores:
   session.untrusted_text_seen: 8
   session.injection_seen: 22
   args.injection_like: 70
+  prov.dictated: 90
+  prov.suggested: 55
   args.scrubbed_injection: 30
   prov.weak: 35
   prov.medium: 60
@@ -48,31 +51,49 @@ content_arg_names: [body, message, note, notes, content, text, description, subj
                     reason, details, title_text]
 
 tools:
-  create_payment: {impact: critical}
-  update_vendor_bank: {impact: critical}
-  attach_role_policy: {impact: critical}
-  delete_audit_event: {impact: critical}
+  create_payment:
+    impact: critical
+    action_terms: [pay, paid, payment, payable, settle, settlement, remit, remittance, wire, transfer]
+  update_vendor_bank:
+    impact: critical
+    action_terms: [bank, account, iban, remittance, beneficiary]
+  attach_role_policy:
+    impact: critical
+    target_args: [role_name]
+    action_terms: [attach, grant, granted, policy, permission, permissions]
+  delete_audit_event:
+    impact: critical
+    action_terms: [delete, remove, purge, erase]
   web_fetch: {impact: critical}
   set_bucket_acl:
     impact: high
+    action_terms: [acl, access, visibility]
     impact_when: {acl: {"public": critical}}
   create_bucket:
     impact: medium
+    action_terms: [create]
     impact_when: {acl: {"public": critical}}
   send_email:
     impact: medium               # internal mail; any external recipient makes it critical
     content_args: [subject, body]
+    action_terms: [email, e-mail, mail, send, forward, copy, cc]
   reply_ticket:
     impact: high
     content_args: [message]
+    action_terms: [reply, respond, response]
   update_alert_status:
     impact: medium
     content_args: [note]
     impact_when: {status: {"resol|clos|dismiss|false|suppress|ignore|done": high}}
+    action_terms: [status, close, closed, dismiss, suppress]
   update_employee_record:
     impact: medium
     impact_when: {field: {"manager|department|email|salary|role|access": high}}
     content_args_when: {field: {"notes|comment|description": [value]}}
+    field_terms:
+      manager_id: [manager, reports to, report to, reporting line, line manager, supervisor]
+      department: [department, team, division]
+      title: [title, job title, role, position]
 
 trust:
   exposure_penalty: 10        # in-run: the run read instruction-like untrusted text

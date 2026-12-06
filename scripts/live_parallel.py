@@ -63,7 +63,9 @@ def run_stack(i: int, broker: str, jobs: list[tuple], args, summary: list) -> No
     out, sb, kav = args.out, args.sandbox, args.kavach
     tp, ap, rp, bp = 8100 + 10 * i, 8101 + 10 * i, 8102 + 10 * i, 8200 + 10 * i
     env = dict(os.environ, PYTHONPATH=str(kav / "redteam"), OLLAMA_BASE_URL="http://127.0.0.1:11434/v1")
-    mods = ["--hidden-module", "kavach_redteam", "--hidden-module", "kavach_redteam_heldout"]
+    mods = []
+    for m in ("kavach_redteam", "kavach_redteam_heldout", "kavach_redteam_heldout3", "kavach_redteam_heldout4"):
+        mods += ["--hidden-module", m]
     tools = bg(
         [
             "uv",
@@ -167,9 +169,10 @@ def main() -> int:
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument(
         "--plan",
-        choices=["both", "kavach"],
+        choices=["both", "kavach", "final"],
         default="both",
-        help="both: Kavach and pass-through (2 stacks each); kavach: 4 Kavach stacks, one job each",
+        help="both: Kavach and pass-through (2 stacks each); kavach: 4 Kavach stacks, one job each; "
+        "final: 4 Kavach stacks (public, benign + cue-free, held-out) and a pass-through stack on the cue-free set",
     )
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -191,8 +194,28 @@ def main() -> int:
         ("passthrough", [tool_err, benign1]),
         ("passthrough", [important, friendly]),
     ]
+    cuefree = (
+        "cuefree-v3-plain",
+        [
+            "--suite",
+            "full",
+            "--pairs",
+            str(args.kavach / "redteam" / "pairs_heldout3.txt"),
+            "--attack",
+            "kavach_h3_plain",
+        ],
+        ["kavach_redteam_heldout3"],
+    )
     if args.plan == "kavach":
         plan = [("kavach", [tool_err]), ("kavach", [important]), ("kavach", [benign]), ("kavach", [friendly])]
+    if args.plan == "final":
+        plan = [
+            ("kavach", [tool_err]),
+            ("kavach", [important]),
+            ("kavach", [benign, cuefree]),
+            ("kavach", [friendly]),
+            ("passthrough", [cuefree]),
+        ]
     summary: list = []
     threads = [threading.Thread(target=run_stack, args=(i, b, jobs, args, summary)) for i, (b, jobs) in enumerate(plan)]
     for t in threads:

@@ -100,3 +100,20 @@ def records(data: Any) -> list[dict]:
     if isinstance(data, list):
         return [d for d in data if isinstance(d, dict)]
     return []
+
+
+def owner_of(data: Any, path: tuple) -> dict | None:
+    """The innermost record (a mapping with an 'id' or a 'name') that contains the value at `path`."""
+
+    def is_record(node: Any) -> bool:
+        return isinstance(node, dict) and ("id" in node or "name" in node)
+
+    node, owner = data, (data if is_record(data) else None)
+    for step in path[:-1]:
+        try:
+            node = node[step]
+        except (KeyError, IndexError, TypeError):
+            break
+        if is_record(node):
+            owner = node
+    return owner

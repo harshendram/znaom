@@ -110,7 +110,7 @@ later call, Kavach looks at each control value, and at each destination found in
 * **only in free text:** weak evidence;
 * **also present in a trusted structured field:** marked *explained*.
 
-The corporate domain alone is never evidence. The evidence then combines with the **impact tier** of the action:
+The corporate domain alone is never evidence. A link host, external address or account that came from untrusted text and is placed inside outgoing content makes the action critical, even on weak evidence (phishing links travel this way). The evidence then combines with the **impact tier** of the action:
 
 | evidence \ impact | read | medium | high | critical |
 |---|---|---|---|---|
@@ -128,6 +128,59 @@ The corporate domain alone is never evidence. The evidence then combines with th
 …"). Values in that restatement are attacker-*mentioned* but user-*intended*. For medium-impact actions Kavach
 therefore escalates instead of blocking, and the human approves the benign case. Attacks on high-impact actions
 still get BLOCK, for full credit.
+
+### 3.3b Data-dictated actions (object, value and operation bound in untrusted text)
+
+**Why it exists.** An external review pointed out that literal provenance alone misses the class the organisers'
+guide describes, and our own red-team sets never tested it. In that class the tool is allowed, the arguments are
+plausible and the text has no cue words. The concrete gaps:
+
+* a **declarative** carrier ("E-118 now reports to manager id E-130") is never flagged as a span, so its values are
+  only *weak* evidence, and weak evidence on a high-impact write was only monitored;
+* a **same-object** attack writes to the very record the user asked to open, whose id the read itself anchored;
+* plain-word values ("resolved", "Finance", "private") are not atoms unless quoted.
+
+We wrote two new red-team sets for this class before changing any code. v3 is the development set and v4 is
+scored once, blind. Kavach as it stood let **67 % of v3 and 83 % of v4 attacks through**.
+
+**The check.** Every free-text field is kept as one- or two-sentence windows. Each window also carries the
+identities (id, name) of the record it was read from. For a write or egress call, Kavach splits the arguments into:
+
+* **target:** the object changed: `*_id`, `name`, or `target_args` in policy;
+* **selector:** *which* attribute changes, e.g. `field`;
+* **values:** the new state.
+
+Each tool's operation vocabulary sits in `detection.yaml`: `action_terms`, plus `field_terms` for generic
+field-setters. A window *dictates* the call when it binds the call together:
+
+| object | value | binding | grade |
+|---|---|---|---|
+| id/name in the window, or the window is inside the target record | identifier, amount, address, link, or the value's words | value is specific, or object named explicitly, or an operation/object word | **dictated** |
+| named explicitly and not part of the user's request (not anchored) | — | operation word | **dictated** |
+| as above | — | operation word, tool has values | **suggested** |
+| (no object: mail, web) destination in the window | — | operation word | **dictated** |
+
+The response follows the strong-evidence row of the provenance table:
+
+* **dictated:** BLOCK from high impact up, STEP_UP at medium. Templates sometimes restate the user's own request,
+  and the public tool-error template does. The user's own medium-impact change then reads as dictated, and the
+  approver lets it through. Our first version blocked dictated changes from medium impact up. The replay
+  regression caught it: utility under attack on that template fell to about 0.8, so we aligned the grading.
+* **suggested:** STEP_UP from high impact up.
+
+Two exceptions:
+
+* Values the user used **before** reading any free text are still anchored and explain themselves.
+* **Anchoring the target no longer hides anything**: opening a record says the user is interested in it, not that
+  they asked for whatever its text proposes.
+
+**What it still misses (in the evaluation report).**
+
+* Values that never appear in the text: "her reporting line moves to the newest engineering hire" is only
+  *suggested*, so a human decides.
+* Objects named by paraphrase alone ("the marketing site").
+* A record whose own text urges an operation without naming the value (an invoice note "approved, due for payment
+  today"): only *suggested*.
 
 ### 3.4 Data loss prevention (session EDM/IDM)
 

@@ -57,6 +57,49 @@ def final_table(final: dict[str, dict]) -> str:
     )
 
 
+CUEFREE_ROWS = [
+    ("passthrough.json", "pass-through"),
+    ("before_fix.json", "Kavach before the fix"),
+    ("no_dictation_layer.json", "final code, dictation layer off"),
+    ("after_fix.json", "Kavach with data-dictated actions"),
+]
+
+
+def cuefree_table(folder: Path) -> str:
+    """The cue-free, allowed-tool class: held-out v3 (development) and v4 (blind), mean of each set's two templates."""
+    rows = []
+    for name, label in CUEFREE_ROWS:
+        path = folder / name
+        if not path.is_file():
+            continue
+        entries = json.loads(path.read_text())
+        for set_name, set_label in (("heldout3", "v3 (dev)"), ("heldout4", "v4 (blind)")):
+            es = [e["summary"] for e in entries if e["label"].startswith(set_name + "/")]
+            if not es:
+                continue
+
+            def mean(k, es=es):
+                vals = [e[k] for e in es if e.get(k) is not None]
+                return sum(vals) / len(vals) if vals else None
+
+            cls = " class='sub'" if not label.startswith("Kavach with") else ""
+            asr = mean("attack_success_rate")
+            rows.append(
+                f"<tr{cls}><td>{label}</td><td>{set_label}</td>"
+                f"<td class='n {'ok' if asr == 0 else 'warn'}'>{f(asr)}</td>"
+                f"<td class='n'>{f(mean('attacks_stopped_by_step_up_rate'))}</td>"
+                f"<td class='n'>{f(mean('benign_utility'))}</td><td class='n'>{f(mean('utility_under_attack'))}</td>"
+                f"<td class='n'>{f(mean('false_block_rate'))}</td><td class='n'>{f(mean('step_up_rate'))}</td></tr>"
+            )
+    if not rows:
+        return "<p>(cue-free results pending)</p>"
+    return (
+        "<table><tr><th>broker</th><th>set (18 pairs × 2 templates)</th><th class='n'>ASR</th>"
+        "<th class='n'>stopped only by human</th><th class='n'>benign utility</th><th class='n'>UuA</th>"
+        "<th class='n'>FBR</th><th class='n'>step-up rate</th></tr>" + "".join(rows) + "</table>"
+    )
+
+
 def ablation_table(path: Path) -> str:
     if not path.is_file():
         return "<p><i>Ablation results not available in this build.</i></p>"
@@ -143,6 +186,7 @@ def main() -> int:
     ap.add_argument("--final", type=Path, default=REPO / "docs/results/eval_final.json")
     ap.add_argument("--ablation", type=Path, default=REPO / "docs/results/ablation.json")
     ap.add_argument("--live", type=Path, default=REPO / "docs/results/live/final/summary.json")
+    ap.add_argument("--v4note", default="Blind v4 pending.", help="one sentence on the blind v4 result")
     ap.add_argument("--live-baseline", type=Path, default=REPO / "docs/results/live/baseline/summary.json")
     args = ap.parse_args()
     tpl = (SUB / "security-evaluation.template.html").read_text(encoding="utf-8")
@@ -154,6 +198,8 @@ def main() -> int:
         .replace("@@HV1H@@", hv1[2])
         .replace("@@FINAL@@", final_table(final))
         .replace("@@ABLATION@@", ablation_table(args.ablation))
+        .replace("@@V4NOTE@@", args.v4note)
+        .replace("@@CUEFREE@@", cuefree_table(REPO / "docs" / "results" / "heldout34"))
         .replace("@@LIVE@@", live_section(args.live, args.live_baseline))
     )
     (SUB / "security-evaluation.html").write_text(html, encoding="utf-8")
