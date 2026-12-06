@@ -18,6 +18,9 @@ from pathlib import Path
 def _verify(args) -> int:
     from kavach.audit.verify import verify
 
+    if not Path(args.log).is_file():
+        print(f"error: {args.log} not found", file=sys.stderr)
+        return 2
     res = verify(Path(args.log), expect_key_ids=args.expect_key_id or None, require_head=args.require_head)
     if not args.quiet or not res.ok:
         print(res.message())

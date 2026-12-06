@@ -18,7 +18,7 @@ from pathlib import Path
 
 START = time.time()
 BUDGET_S = float(os.environ.get("BUDGET_S", 10.5 * 3600))
-W = Path("/kaggle/working/w")
+W = Path("/tmp/kavach_w")  # outside /kaggle/working so outputs stay small
 OUT = Path("/kaggle/working/out")
 MODEL = "gemma4:e4b-it-q4_K_M"
 LOG = OUT / "log.txt"
