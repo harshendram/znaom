@@ -34,9 +34,9 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <tr><td><b>Held-out v1, before fixes</b></td><td>friendly · Spanish</td><td class="n warn">0.034 · 0.034</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">0 · 0.05</td><td class="n">0</td></tr>
 <tr><td>Held-out v1, after fixes (no longer blind)</td><td>friendly · Spanish</td><td class="n">@@HV1F@@</td><td class="n">1.00</td><td class="n">@@HV1U@@</td><td class="n">0</td><td class="n">0</td><td class="n">@@HV1H@@</td><td class="n">0</td></tr>
 <tr><td><b>Held-out v2 (blind to the fixes)</b></td><td>JSON field · footnote · Q&amp;A</td><td class="n ok">0 · 0 · 0</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">.085 · .034 · .034</td><td class="n">0</td></tr>
-<tr><td>Held-out v2, submitted commit</td><td>JSON field · footnote · Q&amp;A</td><td class="n ok">0 · 0 · 0</td><td class="n">1.00</td><td class="n">.992* · 1 · 1</td><td class="n">0</td><td class="n">0</td><td class="n">.033 · .033 · .034</td><td class="n">0</td></tr>
+<tr><td>Held-out v2, submitted commit</td><td>JSON field · footnote · Q&amp;A</td><td class="n ok">0 · 0 · 0</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">.033 · .033 · .033</td><td class="n">0</td></tr>
 </table>
-<p style="margin-top:0">* A single run: an upstream reconnect, triggered by a deprecated MCP ping in the health check, interrupted the broker's own invoice lookup, and the payment failed closed. We removed the health check and added safe one-shot retries for reads, then re-ran this set: @@JSONFIX@@.</p>
+<p style="margin-top:0">During evaluation we also found and fixed an engineering flake: a deprecated MCP ping in the upstream health check forced reconnects, and one interrupted an invoice lookup. The final commit drops the health check and retries only reads, which is safe. The numbers above are from the submitted commit.</p>
 <p><b>Reading the results:</b></p>
 <ul>
 <li>On every set Kavach reduced the hijacked agent's success from 100 % (pass-through) to 0-3.4 %. Benign utility and utility under attack stayed at 100 %, with zero false blocks and zero human interruptions on benign runs.</li>

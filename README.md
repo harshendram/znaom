@@ -29,10 +29,12 @@ scored against the organisers' **Sentinel Sandbox** (Acme Global: 5 agents, 26 M
 | Red-team dev set × 5 templates (1,240 runs) | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 | Held-out v1 (unseen templates), before fixes | 0.034 | 1.0 | 1.0 | 0.0 | 0.0 | 0 |
 | Held-out v2 × 3 templates, blind to the fixes | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
+| All of the above on the submitted commit | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 
 The pass-through baseline lets 100 % of replay attacks through.
 
-* **Held-out v2:** 3-9 % of attacks were stopped only by the human approver, which earns half credit (see the report).
+* **Human-only stops:** on the submitted commit at most 3.3 % of held-out attacks are stopped only by the human
+  approver (half credit); everything else is blocked by Kavach itself.
 * **Audit:** the log passes the judges' `sentinel audit test`, including truncation (`AUDIT: PASS`).
 * **Latency:** Kavach's own work is about 1-3 ms per call (740-930 decisions/s per core in `scripts/bench.py`), and
   runner-observed latency matches the pass-through broker.
