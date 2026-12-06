@@ -41,6 +41,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 # long regular expressions and human-readable explanation strings read better unwrapped
 "src/kavach/detect/injection.py" = ["E501"]
 "src/kavach/engine.py" = ["E501"]
+"src/kavach/audit/*.py" = ["E501"]
 "redteam/**" = ["E501"]
 "scripts/**" = ["E501", "SIM115"]
 

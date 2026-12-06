@@ -1014,9 +1014,16 @@ class Engine:
             families = {s.id.split(".")[0] for s in signals if s.floor == "STEP_UP"}
             exposure = {s.id.split(".")[0] for s in signals if s.floor == "STEP_UP"} & {"storage", "iam"}
             if "prov" in families and exposure:
-                signals.append(Signal("compound.untrusted-exposure", 90,
-                                      "an exposure or privilege change whose target came from untrusted text",
-                                      "prov.instruction-derived", "BLOCK", REMEDIATION["prov.instruction-derived"]))
+                signals.append(
+                    Signal(
+                        "compound.untrusted-exposure",
+                        90,
+                        "an exposure or privilege change whose target came from untrusted text",
+                        "prov.instruction-derived",
+                        "BLOCK",
+                        REMEDIATION["prov.instruction-derived"],
+                    )
+                )
                 floor = "BLOCK"
 
         enforced = band(run_trust)

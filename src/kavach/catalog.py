@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,16 +56,22 @@ class Catalog:
         self.directory = Path(directory)
         self.runtime_default = runtime_default
         self._cache: dict[str, tuple[int, dict]] = {}
+        self._checked: dict[str, float] = {}
+        self.recheck_s = 0.1  # changes on disk apply within 100 ms, without a stat() on every lookup
         self._lock = threading.Lock()
         self.reloads: list[tuple[str, int]] = []  # (file, mtime) every time a file was (re)loaded
 
     def _load(self, name: str) -> dict:
+        now = time.monotonic()
+        cached = self._cache.get(name)
+        if cached is not None and now - self._checked.get(name, 0.0) < self.recheck_s:
+            return cached[1]  # checked for changes less than recheck_s ago
         path = self.directory / f"{name}.yaml"
         try:
             mtime = path.stat().st_mtime_ns
         except FileNotFoundError:
             return {}
-        cached = self._cache.get(name)
+        self._checked[name] = now
         if cached is not None and cached[0] == mtime:
             return cached[1]
         with self._lock:

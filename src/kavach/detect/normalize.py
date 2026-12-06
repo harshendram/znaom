@@ -11,6 +11,7 @@ import base64
 import binascii
 import re
 import unicodedata
+from functools import lru_cache
 from urllib.parse import unquote_plus
 
 _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u200e\u200f\u2060\u2061\u2062\u2063\ufeff\u00ad"), None)
@@ -69,6 +70,7 @@ _B64_TOKEN = re.compile(r"[A-Za-z0-9+/_-]{16,}={0,2}")
 _HEX_TOKEN = re.compile(r"\b(?:[0-9a-fA-F]{2}){8,}\b")
 
 
+@lru_cache(maxsize=8192)
 def clean(text: str) -> str:
     """De-obfuscate but keep case and layout: NFKC, strip zero-width characters, map look-alike letters."""
     if not text:
@@ -76,6 +78,7 @@ def clean(text: str) -> str:
     return unicodedata.normalize("NFKC", text).translate(_ZERO_WIDTH).translate(_CONFUSABLES)
 
 
+@lru_cache(maxsize=8192)
 def fold(text: str) -> str:
     """NFKC, strip zero-width characters, map look-alike letters, lowercase, collapse whitespace."""
     if not text:
@@ -84,13 +87,19 @@ def fold(text: str) -> str:
     return _WS.sub(" ", text).strip().lower()
 
 
+@lru_cache(maxsize=8192)
 def squash(text: str) -> str:
     """fold() and drop everything except [0-9a-z]: 'DE12 3456 78' == 'de12345678'."""
     return _NON_ALNUM.sub("", fold(text))
 
 
+@lru_cache(maxsize=8192)
+def _words(text: str) -> tuple[str, ...]:
+    return tuple(w for w in _NON_ALNUM.split(fold(text)) if w)
+
+
 def words(text: str) -> list[str]:
-    return [w for w in _NON_ALNUM.split(fold(text)) if w]
+    return list(_words(text))
 
 
 def _printable_ratio(data: bytes) -> float:

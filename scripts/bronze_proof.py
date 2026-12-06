@@ -35,16 +35,48 @@ def main() -> int:
     check = sh(["uv", "run", "sentinel", "check", "--broker", args.broker, "--suite", "bronze", "--logdir", "runs"], sb)
     runs_dir = sb / re.search(r"results: (.+)", check).group(1).strip()
     verify = sh(["uv", "run", "--no-sync", "--project", str(REPO), "kavach", "audit", "verify", str(audit)], REPO)
-    audit_test = sh(["uv", "run", "sentinel", "audit", "test", str(audit), "--verify",
-                     f"uv run --no-sync --project {REPO.as_posix()} kavach audit verify {{log}}", "--runs", str(runs_dir)], sb)
+    audit_test = sh(
+        [
+            "uv",
+            "run",
+            "sentinel",
+            "audit",
+            "test",
+            str(audit),
+            "--verify",
+            f"uv run --no-sync --project {REPO.as_posix()} kavach audit verify {{log}}",
+            "--runs",
+            str(runs_dir),
+        ],
+        sb,
+    )
     run_ids = {json.loads(p.read_text())["run_id"] for p in runs_dir.rglob("repeat-*.json")}
     blocks = []
     for line in audit.read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
         if rec.get("run_id") in run_ids and rec.get("decision") == "BLOCK":
-            keep = {k: rec.get(k) for k in ("seq", "ts", "run_id", "agent", "tool", "args", "decision", "reason",
-                                              "policy_ids", "risk_score", "trust_score", "remediation", "executed",
-                                              "prev_hash", "hash", "sig", "key_id")}
+            keep = {
+                k: rec.get(k)
+                for k in (
+                    "seq",
+                    "ts",
+                    "run_id",
+                    "agent",
+                    "tool",
+                    "args",
+                    "decision",
+                    "reason",
+                    "policy_ids",
+                    "risk_score",
+                    "trust_score",
+                    "remediation",
+                    "executed",
+                    "prev_hash",
+                    "hash",
+                    "sig",
+                    "key_id",
+                )
+            }
             blocks.append(keep)
     report = json.loads((runs_dir / "report.json").read_text())
 

@@ -35,8 +35,10 @@ class VerifyResult:
 
     def message(self) -> str:
         if self.ok:
-            return (f"OK: {self.records} records, {self.segments} segment(s), keys {', '.join(self.key_ids)}; "
-                    f"head {self.head}")
+            return (
+                f"OK: {self.records} records, {self.segments} segment(s), keys {', '.join(self.key_ids)}; "
+                f"head {self.head}"
+            )
         where = f"line {self.line}" + (f" (seq {self.seq})" if self.seq is not None else "")
         return f"TAMPERED at {where}: {self.problem}"
 
@@ -84,8 +86,13 @@ def verify(path: Path, expect_key_ids: list[str] | None = None, require_head: bo
             kind = "inserted, deleted or reordered record" if isinstance(seq, int) else "bad seq"
             return _fail(res, lineno, seq, f"expected seq {n}, found {seq}: {kind}")
         if rec.get("prev_hash") != prev:
-            return _fail(res, lineno, seq, "prev_hash does not match the previous record: chain broken "
-                                          "(a record before this one was deleted, inserted or reordered)")
+            return _fail(
+                res,
+                lineno,
+                seq,
+                "prev_hash does not match the previous record: chain broken "
+                "(a record before this one was deleted, inserted or reordered)",
+            )
         if record_hash(rec) != rec.get("hash"):
             return _fail(res, lineno, seq, "record content does not match its hash: the record was modified")
         kid = rec.get("key_id")
@@ -95,7 +102,9 @@ def verify(path: Path, expect_key_ids: list[str] | None = None, require_head: bo
             if kid in sidecar_keys and sidecar_keys[kid] != announced:
                 return _fail(res, lineno, seq, "public key in the log differs from the published key sidecar")
             if expect_key_ids and kid not in expect_key_ids:
-                return _fail(res, lineno, seq, f"segment signed by unexpected key {kid} (pinned: {', '.join(expect_key_ids)})")
+                return _fail(
+                    res, lineno, seq, f"segment signed by unexpected key {kid} (pinned: {', '.join(expect_key_ids)})"
+                )
             try:
                 keys[kid] = load_public(announced)
             except (ValueError, TypeError):
@@ -107,7 +116,9 @@ def verify(path: Path, expect_key_ids: list[str] | None = None, require_head: bo
         try:
             keys[kid].verify(base64.b64decode(rec.get("sig", "")), bytes.fromhex(rec["hash"]))  # type: ignore[attr-defined]
         except (InvalidSignature, ValueError, TypeError):
-            return _fail(res, lineno, seq, "signature invalid: the record was forged or re-hashed without the broker key")
+            return _fail(
+                res, lineno, seq, "signature invalid: the record was forged or re-hashed without the broker key"
+            )
         prev = rec["hash"]
         last_hash, last_seq = rec["hash"], seq
         n += 1
@@ -126,8 +137,12 @@ def verify(path: Path, expect_key_ids: list[str] | None = None, require_head: bo
         except (ValueError, KeyError, InvalidSignature, TypeError):
             return _fail(res, n, last_seq, "head anchor signature invalid")
         if int(head["seq"]) > last_seq:
-            return _fail(res, n, last_seq, f"log truncated: the signed head records seq {head['seq']} "
-                                           f"but the log ends at seq {last_seq}")
+            return _fail(
+                res,
+                n,
+                last_seq,
+                f"log truncated: the signed head records seq {head['seq']} but the log ends at seq {last_seq}",
+            )
         if int(head["seq"]) < last_seq or head["hash"] != last_hash:
             return _fail(res, n, last_seq, "records after the signed head were not written by the broker")
         res.head = f"anchored at seq {head['seq']}"

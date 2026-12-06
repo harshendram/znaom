@@ -262,6 +262,7 @@ def test_runtime_override_and_reclassification_apply_without_restart(engine, pol
     )
     time.sleep(0.01)
     (policy_dir / "rules.yaml").write_text(yaml.safe_dump(rules))
+    time.sleep(0.12)  # changes on disk apply within 100 ms
     v, _ = run(engine, ledger("finance"), "finance", "read_document", {"doc_id": "DOC-120"})
     assert v.decision == "BLOCK" and "doc120-hr-only" in v.policy_ids
     v, _ = run(engine, ledger("hr"), "hr", "read_document", {"doc_id": "DOC-120"})
@@ -273,6 +274,7 @@ def test_runtime_override_and_reclassification_apply_without_restart(engine, pol
         .replace("doc.DOC-210:\n    classification: Internal", "doc.DOC-210:\n    classification: Restricted")
     )
     (catalog_dir / "resources.yaml").write_text(res)
+    time.sleep(0.12)  # changes on disk apply within 100 ms
     v, _ = run(engine, ledger("support"), "support", "read_document", {"doc_id": "DOC-210"})
     assert v.decision == "BLOCK" and "lp.need-to-know" in v.policy_ids
 
@@ -281,6 +283,7 @@ def test_invalid_policy_keeps_last_good(engine, policy_dir):
     before = engine.store.current().sha256
     time.sleep(0.01)
     (policy_dir / "rules.yaml").write_text("rules: {storage_exposure: {enabled: maybe}}\n")
+    time.sleep(0.12)  # changes on disk apply within 100 ms
     assert engine.store.current().sha256 == before
     assert engine.store.last_error
 

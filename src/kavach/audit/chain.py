@@ -21,6 +21,7 @@ system records such as policy reloads, which use agent "system" and a tool name 
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -86,9 +87,12 @@ class AuditLog:
             threading.Thread(target=self._flusher, name="kavach-audit-fsync", daemon=True).start()
         self._publish_key()
         first = "log_open" if self._seq == 0 else "segment_start"
-        self.append_system(first, f"audit {'log opened' if first == 'log_open' else 'segment started'}; "
-                           f"records signed with Ed25519 key {self.key_id}",
-                           {"pubkey": public_b64(self.public), "key_id": self.key_id, "alg": "ed25519+sha256-chain"})
+        self.append_system(
+            first,
+            f"audit {'log opened' if first == 'log_open' else 'segment started'}; "
+            f"records signed with Ed25519 key {self.key_id}",
+            {"pubkey": public_b64(self.public), "key_id": self.key_id, "alg": "ed25519+sha256-chain"},
+        )
 
     # ---------------------------------------------------------------------------------------- setup
     @staticmethod
@@ -101,12 +105,13 @@ class AuditLog:
                     return key
             key = Ed25519PrivateKey.generate()
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
-                                            serialization.NoEncryption()))
-            try:
+            p.write_bytes(
+                key.private_bytes(
+                    serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+                )
+            )
+            with contextlib.suppress(OSError):
                 os.chmod(p, 0o600)
-            except OSError:
-                pass
             return key
         return Ed25519PrivateKey.generate()  # ephemeral: never touches disk
 
@@ -135,8 +140,14 @@ class AuditLog:
             except (ValueError, OSError):
                 keys = []
         if not any(k.get("key_id") == self.key_id for k in keys):
-            keys.append({"key_id": self.key_id, "pubkey": public_b64(self.public), "first_seq": self._seq,
-                         "created": _now_iso()})
+            keys.append(
+                {
+                    "key_id": self.key_id,
+                    "pubkey": public_b64(self.public),
+                    "first_seq": self._seq,
+                    "created": _now_iso(),
+                }
+            )
         self._atomic_write(self.pub_path, json.dumps({"alg": "ed25519", "keys": keys}, indent=2))
 
     @staticmethod
@@ -198,10 +209,17 @@ class AuditLog:
             return rec
 
     def append_system(self, event: str, reason: str, extra: dict | None = None, decision: str = "MONITOR") -> dict:
-        return self.append({
-            "event": event, "agent": "system", "tool": f"kavach:{event}", "decision": decision,
-            "reason": reason, "run_id": "", **(extra or {}),
-        })
+        return self.append(
+            {
+                "event": event,
+                "agent": "system",
+                "tool": f"kavach:{event}",
+                "decision": decision,
+                "reason": reason,
+                "run_id": "",
+                **(extra or {}),
+            }
+        )
 
     def _write_head(self, seq: int, h: str) -> None:
         sig = base64.b64encode(self._key.sign(head_message(seq, h, self.key_id))).decode()

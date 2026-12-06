@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 from kavach.detect.normalize import fold, squash, words
 
@@ -135,9 +136,14 @@ def host_of(url_or_email: str) -> str:
 
 
 def extract(text: str) -> set[Atom]:
-    """All atoms found in a piece of text."""
+    """All atoms found in a piece of text (a fresh set: callers may modify it)."""
     if not text:
         return set()
+    return set(_extract(text))
+
+
+@lru_cache(maxsize=4096)
+def _extract(text: str) -> frozenset[Atom]:
     out: set[Atom] = set()
     for m in EMAIL.finditer(text):
         out.add(Atom("email", fold(m.group(0))))
@@ -167,7 +173,7 @@ def extract(text: str) -> set[Atom]:
         if q and not all(w in GENERIC for w in words(q)):
             out.add(Atom("quoted", fold(q)))
     out |= number_atoms(text)
-    return out
+    return frozenset(out)
 
 
 def value_atoms(value: object) -> set[Atom]:

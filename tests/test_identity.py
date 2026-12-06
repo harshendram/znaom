@@ -26,6 +26,7 @@ def test_rotation_and_onboarding_apply_without_restart(catalog_dir):
     text += '\nlegal:\n  name: "Legal Agent"\n  dev_token: "legal-token-123"\n  duties: "Reviews contracts."\n'
     time.sleep(0.01)
     path.write_text(text)
+    time.sleep(0.12)  # catalogue changes apply within 100 ms
     assert not verify(cat, "Bearer rotated-hr-7f3a9c", "hr").verified
     assert verify(cat, "Bearer rotated-hr-NEW", "hr").verified
     assert verify(cat, "Bearer legal-token-123", "legal").agent == "legal"

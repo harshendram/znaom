@@ -58,6 +58,8 @@ class PolicyStore:
         self.on_event = on_event or (lambda kind, info: None)
         self._lock = threading.Lock()
         self._stamp = self._mtimes()
+        self._checked = 0.0
+        self.recheck_s = 0.1
         self.bundle = load_bundle(self.directory)  # a broken policy at startup is fatal (fail closed)
         self.history: list[dict] = [{"event": "load", "sha256": self.bundle.sha256, "at": self.bundle.loaded_at}]
         self.last_error: str | None = None
@@ -73,7 +75,11 @@ class PolicyStore:
         return tuple(out)
 
     def current(self) -> PolicyBundle:
-        """Return the policy in force, reloading first if any file changed on disk."""
+        """Return the policy in force, reloading first if any file changed on disk (checked at most every 100 ms)."""
+        now = time.monotonic()
+        if now - self._checked < self.recheck_s:
+            return self.bundle
+        self._checked = now
         stamp = self._mtimes()
         if stamp != self._stamp:
             with self._lock:
