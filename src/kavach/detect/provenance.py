@@ -50,6 +50,17 @@ class TextSegment:
     ws: str
     nums: frozenset[str]
     stems: frozenset[str]
+    parts: tuple[str, ...] = ()  # the window's sentences, for quoting the one that matched
+
+    def quote(self, stems: set[str], squashed: set[str]) -> str:
+        """The sentence of this window that carries the most matched words or values."""
+
+        def score(part: str) -> int:
+            ws = {stem(w) for w in words(part)}
+            sq = squash(part)
+            return len(ws & stems) + sum(2 for n in squashed if n and n in sq)
+
+        return max(self.parts, key=score) if self.parts else self.text
 
 
 @dataclass
@@ -138,6 +149,7 @@ class RunLedger:
                     " ".join(w for p in part for w in p[1]),
                     frozenset().union(*(p[2] for p in part)),
                     frozenset().union(*(p[3] for p in part)),
+                    tuple(p[0] for p in part),
                 )
             )
 
@@ -319,7 +331,14 @@ class RunLedger:
                 if not (v_strong and o_act):
                     continue
                 grade, detail = "dictated", f"{', '.join(v_strong)} and the operation spelled out by untrusted text"
-            hit = Dictation(grade, detail, seg.origin, seg.text[:160])
+            matched = set(v_strong) | set(v_word)
+            needle_stems = set(act_stems) | set(noun_stems)
+            for a in matched:
+                needle_stems |= set(wordvals.get(a, ()))
+            needle_sq = {squash(x.norm) for a in matched for x in specific.get(a, ())}
+            needle_sq |= {squash(idphrases[a]) for a in matched if a in idphrases}
+            needle_sq |= {k for k in target_keys if len(k) >= 4}
+            hit = Dictation(grade, detail, seg.origin, seg.quote(needle_stems, needle_sq)[:200])
             if grade == "dictated":
                 return hit
             best = best or hit
