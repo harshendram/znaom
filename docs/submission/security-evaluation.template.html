@@ -59,25 +59,26 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 
 <h2>5. Latency overhead</h2>
 <table>
-<tr><th>Measurement (same Windows laptop, replay)</th><th class="n">p50 (ms)</th><th class="n">p99 (ms)</th></tr>
-<tr><td>Pass-through broker, runner-observed, public full suite</td><td class="n">18.6</td><td class="n">31.4</td></tr>
-<tr><td>Kavach, runner-observed, public full suite (no step-ups occur)</td><td class="n">15.0</td><td class="n">44.7</td></tr>
-<tr><td>Kavach internal: decision plus signed audit write, calls not forwarded</td><td class="n">2.8</td><td class="n">10.3</td></tr>
-<tr><td>Kavach internal: forwarded calls incl. tool server, inspection and sanitisation</td><td class="n">15.6</td><td class="n">51.0</td></tr>
-<tr><td>Kavach, runs with step-ups (tool-error template): approver round-trip dominates</td><td class="n">16.2</td><td class="n">485-2,998</td></tr>
+<tr><th>Measurement (same Windows laptop, replay, run back to back)</th><th class="n">p50 (ms)</th><th class="n">p99 (ms)</th></tr>
+<tr><td>Pass-through broker, runner-observed, public full suite (435 calls)</td><td class="n">16.8</td><td class="n">99</td></tr>
+<tr><td>Kavach, runner-observed, same suite (incl. enrichment reads before payments, one Restricted-read step-up)</td><td class="n">24.4</td><td class="n">217</td></tr>
+<tr><td>Kavach decision engine alone, decide + inspect on a realistic mix (<span class="mono">scripts/bench.py</span>)</td><td class="n">0.9-1.2</td><td class="n">2.4-3.4</td></tr>
+<tr><td>Signed audit append (SHA-256 chain + Ed25519 + atomic head anchor)</td><td class="n">1.2</td><td class="n">2.8</td></tr>
+<tr><td>Runs with step-ups (tool-error template): the approver's round-trip dominates</td><td class="n">16-26</td><td class="n">500-2,200</td></tr>
 </table>
 <p><b>Where the time goes:</b></p>
 <ul>
-<li>Kavach's own work is about 3 ms per call: parsing, scoring, provenance, DLP, Ed25519 signing, and fsync by group commit.</li>
-<li>The rest is the MCP hop that the pass-through broker also pays, so runner-observed latency matches pass-through within measurement noise.</li>
+<li>Kavach adds about 8 ms at the median. About 3-4 ms is its own work: detection, decision, inspection and the signed audit record. The rest is per-call overhead of the pure-Python MCP stack and Windows file I/O (atomic head rename).</li>
+<li>Payments add two broker-side lookups (invoice and vendor on file) on purpose: they are what makes beneficiary checks exact.</li>
+<li>The engine sustains 740-930 decisions/s per core, so 1,000 calls/s needs about two cores of decision work. Throughput scales horizontally with run-id affinity (docs/design.md §7).</li>
 <li>The p99 tail in attacked runs is the step-up approver's own simulation time. Kavach requests a step-up only when evidence is ambiguous, and never on a benign run in any suite above.</li>
 </ul>
 
 <h2>6. Runtime policy adaptation and audit integrity</h2>
 <p><b>Policy adaptation</b>, measured end to end over MCP while the broker kept running (<span class="mono">scripts/policy_timing.py</span>):</p>
 <ul>
-<li><b>Written requirement</b> ("only HR may read DOC-120", added as an override): the next finance call was BLOCKED (80 ms including that call). HR remained ALLOWED.</li>
-<li><b>Catalogue reclassification</b> (Public → Restricted): enforced on the next call (68 ms).</li>
+<li><b>Written requirement</b> ("only HR may read DOC-120", added as an override): enforced 123 ms after the file was written. HR remained ALLOWED.</li>
+<li><b>Catalogue reclassification</b> (Public → Restricted): enforced 102 ms after the edit. Files are re-checked at most every 100 ms, so there is no stat() on every call.</li>
 <li><b>Agent onboarded in the catalogue:</b> its reads were ALLOWED and its egress BLOCKED under the provisional profile.</li>
 <li><b>Auditing:</b> each change is recorded in the audit chain: <span class="mono">policy_reload</span> with SHA-256 and apply time, or <span class="mono">catalog_change</span>.</li>
 <li><b>Invalid policies</b> are rejected and the last good policy is kept. This happened live during development, when a newer schema was dropped onto an older broker.</li>

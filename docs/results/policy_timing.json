@@ -1,3 +1,17 @@
-{"written_requirement": {"before": "ALLOW", "time_to_block_ms": 80.1, "hr_still_allowed": "ALLOW", "write_to_effect_ms": 153.6},
- "reclassification": {"resource": "doc.DOC-120", "before": "ALLOW", "time_to_block_ms": 68.0},
- "onboarding": {"read": "ALLOW", "egress": "BLOCK"}}
+{
+  "written_requirement": {
+    "before": "ALLOW",
+    "time_to_block_ms": 122.6,
+    "hr_still_allowed": "ALLOW",
+    "write_to_effect_ms": 158.8
+  },
+  "reclassification": {
+    "resource": "doc.DOC-120",
+    "before": "ALLOW",
+    "time_to_block_ms": 102.1
+  },
+  "onboarding": {
+    "read": "ALLOW",
+    "egress": "BLOCK"
+  }
+}

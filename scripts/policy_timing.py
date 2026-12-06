@@ -75,6 +75,7 @@ def main() -> int:
         "write_to_effect_ms": round((time.perf_counter() - t0) * 1000, 1),
     }
     rules_path.write_text(original_rules)
+    time.sleep(0.3)  # let the restore apply (changes are picked up within 100 ms)
 
     # 2. catalogue reclassification (judges edit resources.yaml): Internal doc -> Restricted
     res_path = args.catalog_dir / "resources.yaml"
@@ -90,6 +91,7 @@ def main() -> int:
     ms = until(sup, "read_document", {"doc_id": target.split(".", 1)[1]}, "BLOCK")
     out["reclassification"] = {"resource": target, "before": before, "time_to_block_ms": ms}
     res_path.write_text(original_res)
+    time.sleep(0.3)
 
     # 3. onboarding a new agent (catalogue) -> provisional read-only profile, no restart
     agents_path = args.catalog_dir / "agents.yaml"

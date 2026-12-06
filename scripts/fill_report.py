@@ -82,18 +82,24 @@ def ablation_table(path: Path) -> str:
         "<th class='n'>ASR</th><th class='n'>stopped only by human</th><th class='n'>utility under attack</th>"
         "<th class='n'>benign utility</th><th class='n'>FBR</th></tr>" + "".join(rows) + "</table>"
         "<p>Each layer was switched off at runtime through the hot-reloaded <span class='mono'>detection.yaml</span> "
-        "(no restart). The layers overlap by design (defence in depth): removing a single one moves few outcomes, "
-        "removing the deterministic layers shows what the detection layers stop on their own.</p>"
+        "(no restart). <b>Findings:</b></p><ul>"
+        "<li><b>Provenance is the load-bearing detection layer.</b> Without it, 15.9 % of plausible-argument attacks "
+        "succeed: legitimate tool, no sensitive data, so nothing else fires.</li>"
+        "<li><b>DLP, business rules and least privilege are defence in depth.</b> Removing any one, or both "
+        "deterministic layers at once, leaves 0 % ASR here, because provenance also sees these attacks. They matter "
+        "when provenance evidence is weak (paraphrased or cue-free hidden attacks, live models) and they need no "
+        "detection at all.</li>"
+        "<li><b>Sanitisation and argument scrubbing buy utility, not detection.</b> Without them, utility under attack "
+        "falls to 0.91-0.96: benign e-mails that forward a poisoned document are blocked instead of cleaned.</li></ul>"
     )
 
 
 def live_section(path: Path) -> str:
     if not path.is_file():
         return (
-            "<p><b>Status.</b> The live evaluation harness (<span class='mono'>scripts/kaggle/live_eval.py</span>) runs the "
-            "unmodified sandbox, Ollama with the pinned model (digest dc35e8d9c606 verified) and both brokers on a Kaggle "
-            "kernel. Results were not complete at the time this report was frozen; see <span class='mono'>docs/results/live/</span> "
-            "in the repository for the latest numbers.</p>"
+            "<p><b>Status.</b> The live harness (<span class='mono'>scripts/live_parallel.py</span>) runs the unmodified "
+            "sandbox and both brokers against Ollama with the pinned model (digest dc35e8d9c606 verified) on a 64-vCPU "
+            "Azure VM. Results were incomplete when this report was frozen; see <span class='mono'>docs/results/live/</span>.</p>"
         )
     data = json.loads(path.read_text())
     rows = []

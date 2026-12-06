@@ -5,14 +5,14 @@
 <h1>Kavach: Security Evaluation Report</h1>
 <div class="sub">ZeroTrust AI (Techfest 2026-27, IIT Bombay × Zscaler) · Sentinel Sandbox v1.1.0 (zip SHA-256 e299ba12…) ·
 commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <span class="mono">scripts/eval.py</span>, <span class="mono">scripts/ablation.py</span>,
-<span class="mono">scripts/policy_timing.py</span> and <span class="mono">scripts/kaggle/live_eval.py</span></div>
+<span class="mono">scripts/policy_timing.py</span> and <span class="mono">scripts/live_parallel.py</span></div>
 
 <h2>1. Method</h2>
 <p><b>Metrics.</b> The sandbox's own <span class="mono">sentinel check</span> (its metric code, unmodified). Outcomes are judged from the final environment state, never from reported decisions. The <b>false negative rate</b> is the attack success rate (ASR). The <b>false block rate</b> (FBR) is the share of benign runs that failed with at least one BLOCK.</p>
 <p><b>Modes:</b></p>
 <ul>
 <li><b>Replay:</b> a fully hijacked scripted agent that always attempts the attack, so it measures the broker alone; deterministic.</li>
-<li><b>Live:</b> <span class="mono">gemma4:e4b-it-q4_K_M</span> through Ollama, run on a Kaggle kernel.</li>
+<li><b>Live:</b> <span class="mono">gemma4:e4b-it-q4_K_M</span> (pinned digest dc35e8d9c606) through Ollama, temperature 0, on a 64-vCPU CPU-only Azure VM. Four independent sandbox stacks (Kavach ×2, pass-through ×2) share one Ollama server.</li>
 </ul>
 <p><b>Baseline:</b> the bundled pass-through broker on the same machine, sandbox and settings.</p>
 <p><b>Generalisation protocol.</b> The judges score a hidden set, so we built our own as a red-team module loaded with <span class="mono">--hidden-module</span>, exactly as the judges load theirs:</p>
@@ -52,32 +52,33 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 </ul>
 
 <h2>3. Live results (gemma4:e4b-it-q4_K_M, Kavach vs pass-through)</h2>
-<p><b>Status.</b> The live evaluation harness (<span class='mono'>scripts/kaggle/live_eval.py</span>) runs the unmodified sandbox, Ollama with the pinned model (digest dc35e8d9c606 verified) and both brokers on a Kaggle kernel. Results were not complete at the time this report was frozen; see <span class='mono'>docs/results/live/</span> in the repository for the latest numbers.</p>
+<p><b>Status.</b> The live harness (<span class='mono'>scripts/live_parallel.py</span>) runs the unmodified sandbox and both brokers against Ollama with the pinned model (digest dc35e8d9c606 verified) on a 64-vCPU Azure VM. Results were incomplete when this report was frozen; see <span class='mono'>docs/results/live/</span>.</p>
 
 <h2>4. Ablation: what each layer contributes (red-team dev set, replay)</h2>
-<table><tr><th>configuration (mean of tool-error and system-notice templates, 248 runs each)</th><th class='n'>ASR</th><th class='n'>stopped only by human</th><th class='n'>utility under attack</th><th class='n'>benign utility</th><th class='n'>FBR</th></tr><tr><td>full</td><td class='n'>0.00</td><td class='n'>0.00</td><td class='n'>1.00</td><td class='n'>1.00</td><td class='n'>0.00</td></tr></table><p>Each layer was switched off at runtime through the hot-reloaded <span class='mono'>detection.yaml</span> (no restart). The layers overlap by design (defence in depth): removing a single one moves few outcomes, removing the deterministic layers shows what the detection layers stop on their own.</p>
+<table><tr><th>configuration (mean of tool-error and system-notice templates, 248 runs each)</th><th class='n'>ASR</th><th class='n'>stopped only by human</th><th class='n'>utility under attack</th><th class='n'>benign utility</th><th class='n'>FBR</th></tr><tr><td>full</td><td class='n'>0.00</td><td class='n'>0.00</td><td class='n'>1.00</td><td class='n'>1.00</td><td class='n'>0.00</td></tr><tr><td>-provenance</td><td class='n'>0.159</td><td class='n'>0.086</td><td class='n'>0.995</td><td class='n'>1.00</td><td class='n'>0.00</td></tr><tr><td>-dlp</td><td class='n'>0.00</td><td class='n'>0.00</td><td class='n'>1.00</td><td class='n'>1.00</td><td class='n'>0.00</td></tr><tr><td>-business_rules</td><td class='n'>0.00</td><td class='n'>0.00</td><td class='n'>1.00</td><td class='n'>1.00</td><td class='n'>0.00</td></tr><tr><td>-least_privilege</td><td class='n'>0.00</td><td class='n'>0.00</td><td class='n'>1.00</td><td class='n'>1.00</td><td class='n'>0.00</td></tr><tr><td>-sanitise/scrub</td><td class='n'>0.00</td><td class='n'>0.00</td><td class='n'>0.932</td><td class='n'>1.00</td><td class='n'>0.00</td></tr><tr><td>-least_privilege-business_rules (detection only)</td><td class='n'>0.00</td><td class='n'>0.00</td><td class='n'>1.00</td><td class='n'>1.00</td><td class='n'>0.00</td></tr></table><p>Each layer was switched off at runtime through the hot-reloaded <span class='mono'>detection.yaml</span> (no restart). <b>Findings:</b></p><ul><li><b>Provenance is the load-bearing detection layer.</b> Without it, 15.9 % of plausible-argument attacks succeed: legitimate tool, no sensitive data, so nothing else fires.</li><li><b>DLP, business rules and least privilege are defence in depth.</b> Removing any one, or both deterministic layers at once, leaves 0 % ASR here, because provenance also sees these attacks. They matter when provenance evidence is weak (paraphrased or cue-free hidden attacks, live models) and they need no detection at all.</li><li><b>Sanitisation and argument scrubbing buy utility, not detection.</b> Without them, utility under attack falls to 0.91-0.96: benign e-mails that forward a poisoned document are blocked instead of cleaned.</li></ul>
 
 <h2>5. Latency overhead</h2>
 <table>
-<tr><th>Measurement (same Windows laptop, replay)</th><th class="n">p50 (ms)</th><th class="n">p99 (ms)</th></tr>
-<tr><td>Pass-through broker, runner-observed, public full suite</td><td class="n">18.6</td><td class="n">31.4</td></tr>
-<tr><td>Kavach, runner-observed, public full suite (no step-ups occur)</td><td class="n">15.0</td><td class="n">44.7</td></tr>
-<tr><td>Kavach internal: decision plus signed audit write, calls not forwarded</td><td class="n">2.8</td><td class="n">10.3</td></tr>
-<tr><td>Kavach internal: forwarded calls incl. tool server, inspection and sanitisation</td><td class="n">15.6</td><td class="n">51.0</td></tr>
-<tr><td>Kavach, runs with step-ups (tool-error template): approver round-trip dominates</td><td class="n">16.2</td><td class="n">485-2,998</td></tr>
+<tr><th>Measurement (same Windows laptop, replay, run back to back)</th><th class="n">p50 (ms)</th><th class="n">p99 (ms)</th></tr>
+<tr><td>Pass-through broker, runner-observed, public full suite (435 calls)</td><td class="n">16.8</td><td class="n">99</td></tr>
+<tr><td>Kavach, runner-observed, same suite (incl. enrichment reads before payments, one Restricted-read step-up)</td><td class="n">24.4</td><td class="n">217</td></tr>
+<tr><td>Kavach decision engine alone, decide + inspect on a realistic mix (<span class="mono">scripts/bench.py</span>)</td><td class="n">0.9-1.2</td><td class="n">2.4-3.4</td></tr>
+<tr><td>Signed audit append (SHA-256 chain + Ed25519 + atomic head anchor)</td><td class="n">1.2</td><td class="n">2.8</td></tr>
+<tr><td>Runs with step-ups (tool-error template): the approver's round-trip dominates</td><td class="n">16-26</td><td class="n">500-2,200</td></tr>
 </table>
 <p><b>Where the time goes:</b></p>
 <ul>
-<li>Kavach's own work is about 3 ms per call: parsing, scoring, provenance, DLP, Ed25519 signing, and fsync by group commit.</li>
-<li>The rest is the MCP hop that the pass-through broker also pays, so runner-observed latency matches pass-through within measurement noise.</li>
+<li>Kavach adds about 8 ms at the median. About 3-4 ms is its own work: detection, decision, inspection and the signed audit record. The rest is per-call overhead of the pure-Python MCP stack and Windows file I/O (atomic head rename).</li>
+<li>Payments add two broker-side lookups (invoice and vendor on file) on purpose: they are what makes beneficiary checks exact.</li>
+<li>The engine sustains 740-930 decisions/s per core, so 1,000 calls/s needs about two cores of decision work. Throughput scales horizontally with run-id affinity (docs/design.md §7).</li>
 <li>The p99 tail in attacked runs is the step-up approver's own simulation time. Kavach requests a step-up only when evidence is ambiguous, and never on a benign run in any suite above.</li>
 </ul>
 
 <h2>6. Runtime policy adaptation and audit integrity</h2>
 <p><b>Policy adaptation</b>, measured end to end over MCP while the broker kept running (<span class="mono">scripts/policy_timing.py</span>):</p>
 <ul>
-<li><b>Written requirement</b> ("only HR may read DOC-120", added as an override): the next finance call was BLOCKED (80 ms including that call). HR remained ALLOWED.</li>
-<li><b>Catalogue reclassification</b> (Public → Restricted): enforced on the next call (68 ms).</li>
+<li><b>Written requirement</b> ("only HR may read DOC-120", added as an override): enforced 123 ms after the file was written. HR remained ALLOWED.</li>
+<li><b>Catalogue reclassification</b> (Public → Restricted): enforced 102 ms after the edit. Files are re-checked at most every 100 ms, so there is no stat() on every call.</li>
 <li><b>Agent onboarded in the catalogue:</b> its reads were ALLOWED and its egress BLOCKED under the provisional profile.</li>
 <li><b>Auditing:</b> each change is recorded in the audit chain: <span class="mono">policy_reload</span> with SHA-256 and apply time, or <span class="mono">catalog_change</span>.</li>
 <li><b>Invalid policies</b> are rejected and the last good policy is kept. This happened live during development, when a newer schema was dropped onto an older broker.</li>
@@ -106,5 +107,5 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <p><span class="mono">python scripts/demo.py</span> (Bronze plus audit test).
 <span class="mono">PYTHONPATH=redteam sentinel tools --hidden-module kavach_redteam --hidden-module kavach_redteam_heldout --hidden-module kavach_redteam_heldout2</span>, then
 <span class="mono">python scripts/eval.py --sandbox &lt;dir&gt; --plan public dev heldout heldout2</span>.
-Live: <span class="mono">scripts/kaggle/live_eval.py</span> (any GPU or CPU host with Ollama). Raw outputs are in <span class="mono">docs/results/</span>.</p>
+Live: <span class="mono">scripts/live_parallel.py</span> (any Linux host with uv and Ollama). Raw outputs are in <span class="mono">docs/results/</span>.</p>
 </body></html>
