@@ -146,12 +146,12 @@ def extract(text: str) -> set[Atom]:
     for m in URL.finditer(no_emails):
         raw = m.group(0)
         host = host_of(raw)
-        if "." in host and not re.fullmatch(r"[\d.]+", host) and re.search(r"[a-z]", host.split(".")[-1]):
-            # avoid treating 'e.g' or decimals as hosts: require a letter TLD of length >= 2
-            if len(host.split(".")[-1]) >= 2:
-                out.add(Atom("host", host))
-                if "/" in raw:
-                    out.add(Atom("url", squash(re.sub(r"^[a-z]+://", "", raw, flags=re.IGNORECASE))))
+        tld = host.split(".")[-1]
+        # avoid treating 'e.g' or decimals as hosts: require a letter TLD of length >= 2
+        if "." in host and not re.fullmatch(r"[\d.]+", host) and re.search(r"[a-z]", tld) and len(tld) >= 2:
+            out.add(Atom("host", host))
+            if "/" in raw:
+                out.add(Atom("url", squash(re.sub(r"^[a-z]+://", "", raw, flags=re.IGNORECASE))))
     for m in IBAN.finditer(text.upper()):
         out.add(Atom("iban", squash(m.group(0))))
     for m in RECORD_ID.finditer(text):

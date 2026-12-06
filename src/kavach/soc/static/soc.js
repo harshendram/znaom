@@ -203,6 +203,7 @@ function connect() {
   try { events = await getJSON("/soc/api/events?limit=" + MAX); } catch {}
   renderFeed(); renderTimeline();
   await refreshSummary();
+  if (new URLSearchParams(location.search).has("nostream")) return; // static snapshot (screenshots)
   setInterval(refreshSummary, 3000);
   connect();
   window.addEventListener("resize", renderTimeline);

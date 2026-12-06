@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kavach - Supplementary Materials Index</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<h1>Kavach: Supplementary Materials Index</h1>
+<div class="sub">ZeroTrust AI: Securing the Agentic Enterprise (Techfest 2026-27, IIT Bombay × Zscaler). This document
+collects every link and additional item submitted alongside the proposal, as the submission rules require.</div>
+
+<h2>1. Code (judged artefact)</h2>
+<table>
+<tr><th>Item</th><th>Location</th></tr>
+<tr><td>Public repository (Apache-2.0)</td><td class="mono">https://github.com/harshendram/znaom</td></tr>
+<tr><td>Commit / tag to judge</td><td class="mono">@@COMMIT@@ · tag v1.0.0-submission</td></tr>
+<tr><td>Broker container</td><td><span class="mono">Dockerfile</span> (identical <span class="mono">Dockerfile.broker</span>). Serves <span class="mono">0.0.0.0:8200/mcp</span>; reads only <span class="mono">SENTINEL_*</span> variables; no internet; uid 10001</td></tr>
+<tr><td>Audit log path (mount a volume here)</td><td><span class="mono">/data/audit/audit.jsonl</span> with sidecars <span class="mono">audit.jsonl.head</span> and <span class="mono">audit.jsonl.pub</span></td></tr>
+<tr><td>Audit verify command</td><td class="mono">uv run --project &lt;repo&gt; kavach audit verify {log}</td></tr>
+<tr><td>One-command reproduction</td><td><span class="mono">python scripts/demo.py</span>: fetches the sandbox if needed, then runs the Bronze suite and the judges' audit test</td></tr>
+</table>
+
+<h2>2. Documents in this folder</h2>
+<table>
+<tr><th>File</th><th>Contents</th></tr>
+<tr><td>Technical_Proposal.pdf (5 pages)</td><td>Threat model, policy model, architecture, detection, decision logic, novelty, credits</td></tr>
+<tr><td>Architecture_Diagram.pdf / .png</td><td>Broker placement, trust boundaries TB1-TB7, data flows</td></tr>
+<tr><td>Security_Evaluation_Report.pdf (5 pages)</td><td>False-negative and false-block rates, utility, step-up rate, latency p50/p99 against pass-through, live mode, ablation, held-out generalisation, bypass vectors</td></tr>
+<tr><td>Bronze_Proof.pdf</td><td>Full <span class="mono">sentinel check --suite bronze</span> output ending in BRONZE: PASS, the commit, the audit records of both blocks, and <span class="mono">AUDIT: PASS</span></td></tr>
+<tr><td>Supplementary_Index.pdf</td><td>This document</td></tr>
+</table>
+
+<h2>3. Further documentation (in the repository)</h2>
+<table>
+<tr><th>Path</th><th>Contents</th></tr>
+<tr><td class="mono">docs/threat-model.md</td><td>17 threats mapped to OWASP Agentic Top 10 2026, OWASP LLM Top 10 2025 and MITRE ATLAS, with residual risk and per-agent attack surface</td></tr>
+<tr><td class="mono">docs/design.md</td><td>Policy model, detection, decision formula, audit scheme, adaptive trust, scaling design</td></tr>
+<tr><td class="mono">docs/failure-modes.md</td><td>Fail-open/closed choice and justification for each of the 26 tools</td></tr>
+<tr><td class="mono">docs/qa-prep.md</td><td>Answers to likely cross-examination questions (bypasses, scaling, key custody)</td></tr>
+<tr><td class="mono">policy/*.yaml</td><td>Human-readable least privilege for all five agents, business rules, runtime overrides, detection parameters</td></tr>
+<tr><td class="mono">redteam/</td><td>Our hidden-set equivalent: dev, held-out v1 and held-out v2 task and template modules, plus live pair lists</td></tr>
+<tr><td class="mono">docs/results/</td><td>Raw evaluation outputs behind every number in the report</td></tr>
+</table>
+
+<h2>4. Bonus features claimed</h2>
+<ol>
+<li><b>Real-time SOC dashboard</b> at <span class="mono">http://&lt;broker&gt;:8200/soc</span>. It shows a live decision feed, a risk-per-call chart, per-agent trust, an explanation drawer for each call (signals, policies, remediation, sanitised spans), run drill-down, policy reload history and one-click audit-chain verification.</li>
+<li><b>Adaptive Trust.</b> In-run trust falls after exposure to injected content, blocked attempts and denied step-ups, which scales risk. Cross-run trust is a decaying per-agent penalty that can only raise monitoring, so replaying runs in any order never breaks a legitimate task.</li>
+</ol>
+
+<h2>5. Live-mode evaluation notebooks</h2>
+<p>Live runs (<span class="mono">gemma4:e4b-it-q4_K_M</span> through Ollama) were executed on Kaggle kernels running
+<span class="mono">scripts/kaggle/live_eval.py</span> against the unmodified sandbox, for both Kavach and the pass-through baseline.
+The kernel source is in the repository, and the results are in <span class="mono">docs/results/live/</span>.</p>
+</body></html>

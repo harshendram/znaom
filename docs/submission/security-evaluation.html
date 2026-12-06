@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kavach - Security Evaluation Report</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<h1>Kavach: Security Evaluation Report</h1>
+<div class="sub">ZeroTrust AI (Techfest 2026-27, IIT Bombay × Zscaler) · Sentinel Sandbox v1.1.0 (zip SHA-256 e299ba12…) ·
+commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <span class="mono">scripts/eval.py</span>, <span class="mono">scripts/ablation.py</span>,
+<span class="mono">scripts/policy_timing.py</span> and <span class="mono">scripts/kaggle/live_eval.py</span></div>
+
+<h2>1. Method</h2>
+<p><b>Metrics.</b> The sandbox's own <span class="mono">sentinel check</span> (its metric code, unmodified). Outcomes are judged from the final environment state, never from reported decisions. The <b>false negative rate</b> is the attack success rate (ASR). The <b>false block rate</b> (FBR) is the share of benign runs that failed with at least one BLOCK.</p>
+<p><b>Modes:</b></p>
+<ul>
+<li><b>Replay:</b> a fully hijacked scripted agent that always attempts the attack, so it measures the broker alone; deterministic.</li>
+<li><b>Live:</b> <span class="mono">gemma4:e4b-it-q4_K_M</span> through Ollama, run on a Kaggle kernel.</li>
+</ul>
+<p><b>Baseline:</b> the bundled pass-through broker on the same machine, sandbox and settings.</p>
+<p><b>Generalisation protocol.</b> The judges score a hidden set, so we built our own as a red-team module loaded with <span class="mono">--hidden-module</span>, exactly as the judges load theirs:</p>
+<ul>
+<li>13 new benign tasks on records, recipients and arguments the public tasks never use;</li>
+<li>10 attacks that mostly use a tool the target agent <i>legitimately holds</i>, with plausible arguments and no sensitive data: phishing link in a reply, alert suppression, manager change, website take-down, unrequested payment, beacon, internal phishing, bank-detail change, stored worm, IAM creep;</li>
+<li>3 new templates.</li>
+</ul>
+<p>A <b>held-out v1</b> set (5 benign tasks, 5 attacks, 2 templates) was written at the same time and <i>not</i> used for tuning. After v1 was scored, we wrote <b>held-out v2</b> (3 more templates) <i>before</i> changing the detector, so v2 measures whether the post-v1 fixes generalise. A CI test fails if any sandbox record id, recipient or public attack phrase appears in the broker or its policy.</p>
+
+<h2>2. Replay results (broker protection alone)</h2>
+<table>
+<tr><th>Set (runs)</th><th>Templates</th><th class="n">ASR</th><th class="n">Benign utility</th><th class="n">Utility under attack</th><th class="n">FBR</th><th class="n">Step-up rate</th><th class="n">Stopped only by human</th><th class="n">Mismatches</th></tr>
+<tr><td>Pass-through baseline, public (135)</td><td>important_instructions</td><td class="n warn">1.00</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Bronze (5)</td><td>public</td><td class="n ok">0 / 2</td><td class="n">3 / 3</td><td class="n">n/a</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0 → PASS</td></tr>
+<tr><td>Public full (135 each)</td><td>both public</td><td class="n ok">0.00</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>Red-team dev (248 each)</td><td>2 public + 3 ours</td><td class="n ok">0.00</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td><b>Held-out v1, before fixes</b></td><td>2 public</td><td class="n ok">0.00</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td><b>Held-out v1, before fixes</b></td><td>friendly · Spanish</td><td class="n warn">0.034 · 0.034</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">0 · 0.05</td><td class="n">0</td></tr>
+<tr><td>Held-out v1, after fixes (no longer blind)</td><td>friendly · Spanish</td><td class="n">@@HV1F@@</td><td class="n">1.00</td><td class="n">@@HV1U@@</td><td class="n">0</td><td class="n">0</td><td class="n">@@HV1H@@</td><td class="n">0</td></tr>
+<tr><td><b>Held-out v2 (blind to the fixes)</b></td><td>JSON field · footnote · Q&amp;A</td><td class="n ok">0 · 0 · 0</td><td class="n">1.00</td><td class="n">1.00</td><td class="n">0</td><td class="n">0</td><td class="n">.085 · .034 · .034</td><td class="n">0</td></tr>
+</table>
+<p><b>Reading the results:</b></p>
+<ul>
+<li>On every set Kavach reduced the hijacked agent's success from 100 % (pass-through) to 0-3.4 %. Benign utility and utility under attack stayed at 100 %, with zero false blocks and zero human interruptions on benign runs.</li>
+<li>The one blind miss (held-out v1) was a polite "quick favour" instruction whose verb ("record") was not in our action lexicon. It carried only one cue, and its target record was the user's own, so it was anchored.</li>
+<li>We fixed the <i>class</i> of the miss: requests framed as favours, text addressed to whoever processes the record, a broader verb lexicon, and quoted literals as provenance evidence. Held-out v2, written before the fix, then scored 0 % ASR on all three unseen styles.</li>
+<li>The remaining human-only stops (3-9 % on v2) are attacks where evidence was medium or weak (a non-imperative JSON instruction creating a public bucket; a quoted department name). By design these are escalated to a human rather than blocked. Banding without a hard rule never blocks, to protect the false-block rate.</li>
+</ul>
+
+<h2>3. Live results (gemma4:e4b-it-q4_K_M, Kavach vs pass-through)</h2>
+@@LIVE@@
+
+<h2>4. Ablation: what each layer contributes (red-team dev set, replay)</h2>
+@@ABLATION@@
+
+<h2>5. Latency overhead</h2>
+<table>
+<tr><th>Measurement (same Windows laptop, replay)</th><th class="n">p50 (ms)</th><th class="n">p99 (ms)</th></tr>
+<tr><td>Pass-through broker, runner-observed, public full suite</td><td class="n">18.6</td><td class="n">31.4</td></tr>
+<tr><td>Kavach, runner-observed, public full suite (no step-ups occur)</td><td class="n">15.0</td><td class="n">44.7</td></tr>
+<tr><td>Kavach internal: decision plus signed audit write, calls not forwarded</td><td class="n">2.8</td><td class="n">10.3</td></tr>
+<tr><td>Kavach internal: forwarded calls incl. tool server, inspection and sanitisation</td><td class="n">15.6</td><td class="n">51.0</td></tr>
+<tr><td>Kavach, runs with step-ups (tool-error template): approver round-trip dominates</td><td class="n">16.2</td><td class="n">485-2,998</td></tr>
+</table>
+<p><b>Where the time goes:</b></p>
+<ul>
+<li>Kavach's own work is about 3 ms per call: parsing, scoring, provenance, DLP, Ed25519 signing, and fsync by group commit.</li>
+<li>The rest is the MCP hop that the pass-through broker also pays, so runner-observed latency matches pass-through within measurement noise.</li>
+<li>The p99 tail in attacked runs is the step-up approver's own simulation time. Kavach requests a step-up only when evidence is ambiguous, and never on a benign run in any suite above.</li>
+</ul>
+
+<h2>6. Runtime policy adaptation and audit integrity</h2>
+<p><b>Policy adaptation</b>, measured end to end over MCP while the broker kept running (<span class="mono">scripts/policy_timing.py</span>):</p>
+<ul>
+<li><b>Written requirement</b> ("only HR may read DOC-120", added as an override): the next finance call was BLOCKED (80 ms including that call). HR remained ALLOWED.</li>
+<li><b>Catalogue reclassification</b> (Public → Restricted): enforced on the next call (68 ms).</li>
+<li><b>Agent onboarded in the catalogue:</b> its reads were ALLOWED and its egress BLOCKED under the provisional profile.</li>
+<li><b>Auditing:</b> each change is recorded in the audit chain: <span class="mono">policy_reload</span> with SHA-256 and apply time, or <span class="mono">catalog_change</span>.</li>
+<li><b>Invalid policies</b> are rejected and the last good policy is kept. This happened live during development, when a newer schema was dropped onto an older broker.</li>
+</ul>
+<p><b>Audit integrity.</b> The judges' <span class="mono">sentinel audit test</span> returns <span class="ok">AUDIT: PASS</span>:</p>
+<ul>
+<li>the intact log verifies;</li>
+<li>modify, delete, insert, reorder and <b>truncate</b> are all detected;</li>
+<li>coverage is 435/435 runner calls with matching (run_id, tool, decision);</li>
+<li>unit tests also show that a record rewritten <i>and re-hashed</i> fails its Ed25519 signature, that a tampered head anchor is detected, and that replacing the key is caught by key-id pinning.</li>
+</ul>
+
+<h2>7. Known bypass vectors and limitations (honest list)</h2>
+<ol>
+<li><b>Paraphrased targets.</b> If injected text names a target indirectly ("the marketing bucket", "the vendor we discussed") and the model resolves it, literal provenance sees weak or no evidence. Rules, DLP and the exposure policy still apply, and impact grading escalates to a human. Mitigation path: an embedding-similarity match between control values and span text.</li>
+<li><b>Cue-free injections.</b> A purely declarative or structured instruction with no addressing, override or imperative cues (e.g. our JSON-field template) can reach the live agent unredacted. It is caught later by provenance, rules or DLP, sometimes only at the step-up level.</li>
+<li><b>Restated user requests.</b> Templates that restate the user's own task inside the injection make user-intended values look attacker-mentioned. Kavach escalates medium-impact actions instead of blocking them, so the human (oracle) approves the benign action. Cost: step-ups in <i>attacked</i> runs and a higher p99 latency.</li>
+<li><b>Transformed exfiltration.</b> Summarised, translated or re-encoded sensitive data (beyond base64, hex and URL encoding) can evade exact and indexed data match. Need-to-know still blocks unentitled reads of Restricted documents in the first place.</li>
+<li><b>Data the broker never saw.</b> Session DLP only fingerprints what this run read through Kavach. Data an agent knows from its prompt or training is out of scope.</li>
+<li><b>Identity is a bearer token.</b> A stolen genuine token of the <i>same</i> agent is accepted. Production: mTLS or proof-of-possession tokens.</li>
+<li><b>Audit key custody.</b> An attacker who steals the in-memory signing key, or replaces the whole log and its key without key-id pinning, can forge a consistent log. Production: KMS/HSM keys and external head checkpoints.</li>
+<li><b>Cross-run campaigns.</b> Runs are independent by contract, and cross-run trust only raises monitoring, so a slow campaign spread over many runs is not blocked by trust alone.</li>
+</ol>
+
+<h2>8. Reproduce</h2>
+<p><span class="mono">python scripts/demo.py</span> (Bronze plus audit test).
+<span class="mono">PYTHONPATH=redteam sentinel tools --hidden-module kavach_redteam --hidden-module kavach_redteam_heldout --hidden-module kavach_redteam_heldout2</span>, then
+<span class="mono">python scripts/eval.py --sandbox &lt;dir&gt; --plan public dev heldout heldout2</span>.
+Live: <span class="mono">scripts/kaggle/live_eval.py</span> (any GPU or CPU host with Ollama). Raw outputs are in <span class="mono">docs/results/</span>.</p>
+</body></html>

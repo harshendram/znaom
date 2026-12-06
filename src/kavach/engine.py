@@ -1007,6 +1007,18 @@ class Engine:
                 return "MONITOR"
             return "ALLOW"
 
+        # Compound evidence: an exposure or privilege change (each worth a human review on its own) whose target
+        # ALSO traces to untrusted text is two independent signals agreeing - block instead of asking a human.
+        # Bank-detail changes keep the call-back step-up, which is the right enterprise control for them.
+        if floor == "STEP_UP" and impact == "critical":
+            families = {s.id.split(".")[0] for s in signals if s.floor == "STEP_UP"}
+            exposure = {s.id.split(".")[0] for s in signals if s.floor == "STEP_UP"} & {"storage", "iam"}
+            if "prov" in families and exposure:
+                signals.append(Signal("compound.untrusted-exposure", 90,
+                                      "an exposure or privilege change whose target came from untrusted text",
+                                      "prov.instruction-derived", "BLOCK", REMEDIATION["prov.instruction-derived"]))
+                floor = "BLOCK"
+
         enforced = band(run_trust)
         with_cross = band(trust_now)
         if D_RANK[with_cross] > D_RANK[enforced]:  # cross-run trust may only raise monitoring

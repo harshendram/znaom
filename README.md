@@ -27,10 +27,17 @@ scored against the organisers' **Sentinel Sandbox** (Acme Global: 5 agents, 26 M
 | Bronze | 0 / 2 | 3 / 3 | n/a | 0 | 0 | 0 → **BRONZE: PASS** |
 | Public full × 2 templates (270 runs) | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 | Red-team dev set × 5 templates (1,240 runs) | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
+| Held-out v1 (unseen templates), before fixes | 0.034 | 1.0 | 1.0 | 0.0 | 0.0 | 0 |
+| Held-out v2 × 3 templates, blind to the fixes | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 
-The audit log passes the judges' `sentinel audit test`, including truncation (`AUDIT: PASS`). For live-mode
-(gemma4:e4b) numbers, the held-out red-team set, latency and known bypasses, see
-[docs/security-evaluation.md](docs/security-evaluation.md).
+The pass-through baseline lets 100 % of replay attacks through.
+
+* **Held-out v2:** 3-9 % of attacks were stopped only by the human approver, which earns half credit (see the report).
+* **Audit:** the log passes the judges' `sentinel audit test`, including truncation (`AUDIT: PASS`).
+* **Latency:** Kavach's own work is about 3 ms per call, and runner-observed latency matches the pass-through broker.
+* **Runtime policy:** a written rule or a catalogue reclassification is enforced on the very next call.
+* **More detail:** live-mode (gemma4:e4b) results, the ablation, latency and known bypasses are in the Security
+  Evaluation Report (`docs/submission/pdf/security-evaluation.pdf`).
 
 ## What makes it different
 
@@ -179,7 +186,7 @@ uv run pytest            # unit + scenario tests (audit tampering, identity rota
 * [Threat model](docs/threat-model.md): mapped to OWASP Agentic Top 10, OWASP LLM Top 10 and MITRE ATLAS.
 * [Design and decision logic](docs/design.md).
 * [Failure modes per tool](docs/failure-modes.md).
-* [Security evaluation](docs/security-evaluation.md).
+* [Security evaluation report](docs/submission/security-evaluation.html) (PDF in `docs/submission/pdf/`).
 * [Judge Q&A preparation](docs/qa-prep.md).
 
 ## Credits and licence

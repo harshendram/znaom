@@ -1,6 +1,6 @@
 """Kavach MCP proxy: the Policy Enforcement Point between agents and the tool server.
 
-agent --MCP--> Kavach (verify identity -> decide -> step-up/block -> forward -> inspect/sanitise -> audit) --MCP--> tools
+agent --MCP--> Kavach (verify identity, decide, step-up or block, forward, inspect, audit) --MCP--> tools
 
 The request-handling pattern (lowlevel MCP Server, decision reported in result _meta) follows the Sentinel
 Sandbox broker kit (MIT, Zscaler); the kit is not used directly because Kavach also filters tools/list per agent,

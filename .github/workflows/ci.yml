@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: uv sync --frozen
+      - name: Lint
+        run: |
+          uv run ruff check src scripts redteam tests
+          uv run ruff format --check src scripts redteam tests
+      - name: Unit and scenario tests (includes the no-hard-coded-sandbox-data guard)
+        run: uv run pytest -q
+      - name: Policy validates
+        run: uv run kavach policy validate policy
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build broker image
+        run: docker build -t kavach:ci .
+      - name: Starts and serves health without internet or catalogue
+        run: |
+          docker run -d --name k --network none kavach:ci
+          for i in $(seq 1 30); do
+            if docker exec k python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8200/healthz')"; then
+              echo healthy; break
+            fi
+            sleep 1
+          done
+          docker exec k python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8200/healthz')"
+          docker logs k
