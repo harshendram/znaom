@@ -45,8 +45,9 @@ collects every link and additional item submitted alongside the proposal, as the
 <li><b>Adaptive Trust.</b> In-run trust falls after exposure to injected content, blocked attempts and denied step-ups, which scales risk. Cross-run trust is a decaying per-agent penalty that can only raise monitoring, so replaying runs in any order never breaks a legitimate task.</li>
 </ol>
 
-<h2>5. Live-mode evaluation notebooks</h2>
-<p>Live runs (<span class="mono">gemma4:e4b-it-q4_K_M</span> through Ollama) were executed on Kaggle kernels running
-<span class="mono">scripts/kaggle/live_eval.py</span> against the unmodified sandbox, for both Kavach and the pass-through baseline.
-The kernel source is in the repository, and the results are in <span class="mono">docs/results/live/</span>.</p>
+<h2>5. Live-mode evaluation</h2>
+<p>Live runs (<span class="mono">gemma4:e4b-it-q4_K_M</span>, pinned digest dc35e8d9c606, through Ollama) were executed on a 64-vCPU,
+CPU-only Azure VM with <span class="mono">scripts/live_parallel.py</span>. Four independent copies of the unmodified sandbox (Kavach ×2, pass-through ×2)
+shared one Ollama server. Every run file, Kavach's audit logs and <span class="mono">summary.json</span> are in
+<span class="mono">docs/results/live/</span> in the repository.</p>
 </body></html>

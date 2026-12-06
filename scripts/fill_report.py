@@ -119,6 +119,7 @@ def main() -> int:
     ap.add_argument("--final", type=Path, default=REPO / "docs/results/eval_final.json")
     ap.add_argument("--ablation", type=Path, default=REPO / "docs/results/ablation.json")
     ap.add_argument("--live", type=Path, default=REPO / "docs/results/live/summary.json")
+    ap.add_argument("--jsonfix", default="pending", help="result of re-running held-out v2 JSON-field after the fix")
     args = ap.parse_args()
     tpl = (SUB / "security-evaluation.template.html").read_text(encoding="utf-8")
     final = final_rows(args.final)

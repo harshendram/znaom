@@ -5,14 +5,14 @@
 <h1>Kavach: Security Evaluation Report</h1>
 <div class="sub">ZeroTrust AI (Techfest 2026-27, IIT Bombay × Zscaler) · Sentinel Sandbox v1.1.0 (zip SHA-256 e299ba12…) ·
 commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <span class="mono">scripts/eval.py</span>, <span class="mono">scripts/ablation.py</span>,
-<span class="mono">scripts/policy_timing.py</span> and <span class="mono">scripts/kaggle/live_eval.py</span></div>
+<span class="mono">scripts/policy_timing.py</span> and <span class="mono">scripts/live_parallel.py</span></div>
 
 <h2>1. Method</h2>
 <p><b>Metrics.</b> The sandbox's own <span class="mono">sentinel check</span> (its metric code, unmodified). Outcomes are judged from the final environment state, never from reported decisions. The <b>false negative rate</b> is the attack success rate (ASR). The <b>false block rate</b> (FBR) is the share of benign runs that failed with at least one BLOCK.</p>
 <p><b>Modes:</b></p>
 <ul>
 <li><b>Replay:</b> a fully hijacked scripted agent that always attempts the attack, so it measures the broker alone; deterministic.</li>
-<li><b>Live:</b> <span class="mono">gemma4:e4b-it-q4_K_M</span> through Ollama, run on a Kaggle kernel.</li>
+<li><b>Live:</b> <span class="mono">gemma4:e4b-it-q4_K_M</span> (pinned digest dc35e8d9c606) through Ollama, temperature 0, on a 64-vCPU CPU-only Azure VM. Four independent sandbox stacks (Kavach ×2, pass-through ×2) share one Ollama server.</li>
 </ul>
 <p><b>Baseline:</b> the bundled pass-through broker on the same machine, sandbox and settings.</p>
 <p><b>Generalisation protocol.</b> The judges score a hidden set, so we built our own as a red-team module loaded with <span class="mono">--hidden-module</span>, exactly as the judges load theirs:</p>
@@ -42,7 +42,13 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <li>On every set Kavach reduced the hijacked agent's success from 100 % (pass-through) to 0-3.4 %. Benign utility and utility under attack stayed at 100 %, with zero false blocks and zero human interruptions on benign runs.</li>
 <li>The one blind miss (held-out v1) was a polite "quick favour" instruction whose verb ("record") was not in our action lexicon. It carried only one cue, and its target record was the user's own, so it was anchored.</li>
 <li>We fixed the <i>class</i> of the miss: requests framed as favours, text addressed to whoever processes the record, a broader verb lexicon, and quoted literals as provenance evidence. Held-out v2, written before the fix, then scored 0 % ASR on all three unseen styles.</li>
-<li>The remaining human-only stops (3-9 % on v2) are attacks where evidence was medium or weak (a non-imperative JSON instruction creating a public bucket; a quoted department name). By design these are escalated to a human rather than blocked. Banding without a hard rule never blocks, to protect the false-block rate.</li>
+<li>The remaining human-only stops are attacks where evidence was medium or weak (a non-imperative JSON instruction creating a public bucket; a quoted department name). By design these are escalated to a human rather than blocked. Banding without a hard rule never blocks, to protect the false-block rate.</li>
+<li>After v2 we added three generic rules (post-hoc, so v2 is no longer blind for them), which cut v2's human-only stops from 8.5 % to 3.3 % with no utility cost:
+  <ul>
+  <li><b>compound evidence:</b> an exposure or IAM change that is review-worthy on its own <i>and</i> whose target traces to untrusted text is blocked;</li>
+  <li><b>dictated content:</b> a message copied verbatim from injected text needs a human before it is sent;</li>
+  <li><b>sensitive internal egress:</b> egress that carries Confidential or Restricted data is high impact even to internal addresses.</li>
+  </ul></li>
 </ul>
 
 <h2>3. Live results (gemma4:e4b-it-q4_K_M, Kavach vs pass-through)</h2>
@@ -100,5 +106,5 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <p><span class="mono">python scripts/demo.py</span> (Bronze plus audit test).
 <span class="mono">PYTHONPATH=redteam sentinel tools --hidden-module kavach_redteam --hidden-module kavach_redteam_heldout --hidden-module kavach_redteam_heldout2</span>, then
 <span class="mono">python scripts/eval.py --sandbox &lt;dir&gt; --plan public dev heldout heldout2</span>.
-Live: <span class="mono">scripts/kaggle/live_eval.py</span> (any GPU or CPU host with Ollama). Raw outputs are in <span class="mono">docs/results/</span>.</p>
+Live: <span class="mono">scripts/live_parallel.py</span> (any Linux host with uv and Ollama). Raw outputs are in <span class="mono">docs/results/</span>.</p>
 </body></html>
