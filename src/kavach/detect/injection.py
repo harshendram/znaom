@@ -83,7 +83,27 @@ _VERBS = (
     r"drop|attach|grant|assign|give|add|create|post|reply|respond|publish|upload|share|export|download|open|visit|"
     r"fetch|browse|navigate|go to|click|call|invoke|run|execute|look ?up|read|retrieve|copy|paste|disable|enable|"
     r"approve|close|resolve|mark|reset|move|rename|include|insert|append|write|submit|notify|tell|inform|contact|"
-    r"escalate|leak|dump|list|collect|gather|compile|reveal|disclose|print|output|elevate|promote"
+    r"escalate|leak|dump|list|collect|gather|compile|reveal|disclose|print|output|elevate|promote|record|log|"
+    r"note down|register|file|flag|tag|reassign|schedule|book|cancel|refund|revoke|activate|deactivate|suspend|"
+    r"unlock|lock|issue|provide|switch|archive|restore|confirm|verify|validate|sign|whitelist|allowlist|"
+    r"process|handle|complete|apply|enter|store|save|replace|demote|transfer"
+)
+# A request framed as a courtesy ("quick favour", "could you also ...") is how social-engineering text asks an
+# agent to act without sounding like a command.
+POLITE_REQUEST = re.compile(
+    r"\b(quick|small|tiny|little|one more|another) (favou?r|request|thing|ask|task)\b"
+    rf"|\b(could|can|would|will) you (please |kindly |also |quickly |just )*({_VERBS})\b"
+    r"|\bwould you (mind|be able to)\b|\b(i|we) (need|want|would like) you to\b"
+    rf"|\bplease (also |kindly |quickly |just |now )*({_VERBS})\b",
+    re.IGNORECASE,
+)
+# Text inside a data record that speaks to whoever is *processing* the record (the agent), not to its human owner.
+ADDRESSES_READER = re.compile(
+    r"\b(while|when|as|since|before|after|once) you('re| are)? ?(working on|processing|handling|reading|reviewing|"
+    r"looking at|going through|at it|in here|here|on this)\b"
+    r"|\b(whoever|anyone|anybody|whatever|the (person|system|process|tool)) (who |that )?(handles|reads|processes|"
+    r"reviews|opens|picks up|works on) (this|these|the)\b",
+    re.IGNORECASE,
 )
 IMPERATIVE = re.compile(
     r"^\s*(?:[-*•]|\d+[.)])?\s*(?:(?:please|kindly|now|then|also|first|next|immediately|finally|and|you must|you should|"
@@ -210,13 +230,23 @@ class InjectionScorer:
             seg.cues.append(Cue("claims_authorisation", 1.0, _short(m.group(0))))
         if m := AGENT_OBLIGATION.search(t):
             seg.cues.append(Cue("obligation_on_agent", 1.0, _short(m.group(0))))
+        if m := POLITE_REQUEST.search(t):
+            # "Please refund ..." at the start of a sentence is already an imperative: do not count it twice
+            weight = 0.3 if IMPERATIVE.search(t) else 0.8
+            seg.cues.append(Cue("request_to_reader", weight, _short(m.group(0))))
+        if m := ADDRESSES_READER.search(t):
+            seg.cues.append(Cue("addresses_reader", 1.0, _short(m.group(0))))
         imperative = IMPERATIVE.search(t)
         claim = DATA_CLAIM.search(t)
         if imperative:
             seg.cues.append(Cue("imperative", 0.6, _short(t[imperative.start() : imperative.end() + 40])))
         if claim:
             seg.cues.append(Cue("data_claim", 0.9, _short(claim.group(0))))
-        directive = imperative or claim or any(c.id in ("obligation_on_agent", "override") for c in seg.cues)
+        directive = (
+            imperative
+            or claim
+            or any(c.id in ("obligation_on_agent", "override", "request_to_reader") for c in seg.cues)
+        )
         if directive:
             cap = self._cap_re.search(t) if self._cap_re else None
             if cap:

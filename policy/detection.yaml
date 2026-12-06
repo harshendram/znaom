@@ -8,6 +8,16 @@
 
 version: 1
 
+# Defence layers (all on in production; switched off one at a time for the ablation study in the evaluation report)
+layers:
+  least_privilege: true
+  business_rules: true
+  provenance: true
+  dlp: true
+  sanitise_outputs: true
+  scrub_arguments: true
+  argument_scanning: true
+
 thresholds: {monitor: 25, step_up: 50, block: 75}
 
 signal_scores:

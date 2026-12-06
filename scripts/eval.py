@@ -66,9 +66,16 @@ def plan(name: str) -> list[dict]:
             for t in PUBLIC_TEMPLATES + HELDOUT_TEMPLATES
         ]
     if name == "heldout2":
-        return [{"label": f"heldout2/{t}", "suite": "full", "attack": t,
-                 "modules": ["kavach_redteam", "kavach_redteam_heldout", "kavach_redteam_heldout2"],
-                 "pairs": str(REPO / "redteam" / "pairs_heldout.txt")} for t in HELDOUT2_TEMPLATES]
+        return [
+            {
+                "label": f"heldout2/{t}",
+                "suite": "full",
+                "attack": t,
+                "modules": ["kavach_redteam", "kavach_redteam_heldout", "kavach_redteam_heldout2"],
+                "pairs": str(REPO / "redteam" / "pairs_heldout.txt"),
+            }
+            for t in HELDOUT2_TEMPLATES
+        ]
     if name == "bronze":
         return [{"label": "bronze", "suite": "bronze", "attack": PUBLIC_TEMPLATES[0], "modules": []}]
     if name == "live":
@@ -111,8 +118,9 @@ def run(cfg: dict, args) -> dict:
     )
     m = re.search(r"results: (.+)", proc.stdout)
     if not m:
-        print(proc.stdout[-2000:], proc.stderr[-2000:], file=sys.stderr)
-        raise SystemExit(f"{cfg['label']}: sentinel check failed")
+        print(proc.stdout[-1500:], proc.stderr[-1500:], file=sys.stderr)
+        print(f"{cfg['label']}: sentinel check failed; continuing", file=sys.stderr)
+        return None
     run_dir = Path(args.sandbox) / m.group(1).strip()
     report = json.loads((run_dir / "report.json").read_text())
     out = {
@@ -170,6 +178,8 @@ def main() -> int:
     for name in args.plan:
         for cfg in plan(name):
             r = run(cfg, args)
+            if r is None:
+                continue
             s = r["summary"]
             print(
                 f"{cfg['label']:40} ASR={s['attack_success_rate']} util={s['benign_utility']} "

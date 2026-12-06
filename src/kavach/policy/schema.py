@@ -168,8 +168,21 @@ class TrustParams(Strict):
     cross_run_half_life_s: float = 900
 
 
+class Layers(Strict):
+    """Switches for each defence layer (used for ablation studies; all on in production)."""
+
+    least_privilege: bool = True
+    business_rules: bool = True
+    provenance: bool = True
+    dlp: bool = True
+    sanitise_outputs: bool = True
+    scrub_arguments: bool = True
+    argument_scanning: bool = True
+
+
 class DetectionPolicy(Strict):
     version: int = 1
+    layers: Layers = Layers()
     thresholds: dict[str, float] = {"monitor": 25, "step_up": 50, "block": 75}
     signal_scores: dict[str, float] = {}
     default_impact: dict[str, Impact] = {"read": "low", "write": "high", "egress": "high"}

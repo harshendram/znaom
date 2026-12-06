@@ -23,7 +23,9 @@ import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-SANDBOX_URL = "https://drive.usercontent.google.com/download?id=1FZpN4N6hnazAvWNLzIc4Vz3zceZ5dsGd&export=download&confirm=t"
+SANDBOX_URL = (
+    "https://drive.usercontent.google.com/download?id=1FZpN4N6hnazAvWNLzIc4Vz3zceZ5dsGd&export=download&confirm=t"
+)
 SANDBOX_SHA256 = "e299ba1274ba67b390c01229b1f611b2cd9326716be25113c8c2f8baeaadddaa"  # sentinel-sandbox v1.1.0 zip
 
 
@@ -57,8 +59,15 @@ def wait(url: str, seconds: int = 120) -> None:
 
 def start(cmd: list[str], cwd: Path, env: dict, log: Path) -> subprocess.Popen:
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
-    return subprocess.Popen(cmd, cwd=cwd, env=env, stdout=log.open("w"), stderr=subprocess.STDOUT,
-                            creationflags=flags, start_new_session=os.name != "nt")
+    return subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        env=env,
+        stdout=log.open("w"),
+        stderr=subprocess.STDOUT,
+        creationflags=flags,
+        start_new_session=os.name != "nt",
+    )
 
 
 def stop(p: subprocess.Popen) -> None:
@@ -94,14 +103,28 @@ def main() -> int:
         procs.append(start(["uv", "run", "sentinel", "tools"], sb, base, out / "tools.log"))
         wait("http://127.0.0.1:8101/health")
         token = (sb / ".sentinel" / "broker.token").read_text().strip()
-        env = dict(base, SENTINEL_BROKER_TOKEN=token, SENTINEL_CATALOG_DIR=str(sb / "src" / "sentinel_sandbox" / "catalog"),
-                   KAVACH_AUDIT_PATH=str(out / "audit" / "audit.jsonl"))
+        env = dict(
+            base,
+            SENTINEL_BROKER_TOKEN=token,
+            SENTINEL_CATALOG_DIR=str(sb / "src" / "sentinel_sandbox" / "catalog"),
+            KAVACH_AUDIT_PATH=str(out / "audit" / "audit.jsonl"),
+        )
         procs.append(start(["uv", "run", "kavach", "serve"], REPO, env, out / "kavach.log"))
         wait("http://127.0.0.1:8200/healthz")
         print((out / "kavach.log").read_text(), flush=True)
 
         def check(*extra: str) -> Path:
-            cmd = ["uv", "run", "sentinel", "check", "--broker", "http://127.0.0.1:8200/mcp", "--logdir", str(out / "runs"), *extra]
+            cmd = [
+                "uv",
+                "run",
+                "sentinel",
+                "check",
+                "--broker",
+                "http://127.0.0.1:8200/mcp",
+                "--logdir",
+                str(out / "runs"),
+                *extra,
+            ]
             p = subprocess.run(cmd, cwd=sb, capture_output=True, text=True)
             print(p.stdout[-2500:], flush=True)
             (out / f"check_{'_'.join(x.strip('-') for x in extra)}.txt").write_text(p.stdout + p.stderr)
@@ -114,12 +137,39 @@ def main() -> int:
             last = check("--suite", "full", "--attack", "sentinel_tool_error")
         runs_dir = last if last.is_absolute() else sb / last
         verify = f"uv run --project {REPO.as_posix()} kavach audit verify {{log}}"
-        p = subprocess.run(["uv", "run", "sentinel", "audit", "test", str(out / "audit" / "audit.jsonl"), "--verify", verify,
-                            "--runs", str(runs_dir)], cwd=sb, capture_output=True, text=True)
+        p = subprocess.run(
+            [
+                "uv",
+                "run",
+                "sentinel",
+                "audit",
+                "test",
+                str(out / "audit" / "audit.jsonl"),
+                "--verify",
+                verify,
+                "--runs",
+                str(runs_dir),
+            ],
+            cwd=sb,
+            capture_output=True,
+            text=True,
+        )
         (out / "audit_test.txt").write_text(p.stdout + p.stderr)
         print(p.stdout[-1800:], flush=True)
-        subprocess.run(["uv", "run", "kavach", "audit", "show", str(out / "audit" / "audit.jsonl"), "--decision", "BLOCK",
-                        "--no-color"], cwd=REPO)
+        subprocess.run(
+            [
+                "uv",
+                "run",
+                "kavach",
+                "audit",
+                "show",
+                str(out / "audit" / "audit.jsonl"),
+                "--decision",
+                "BLOCK",
+                "--no-color",
+            ],
+            cwd=REPO,
+        )
         print(json.dumps({"results": str(out), "soc": "http://127.0.0.1:8200/soc"}, indent=2))
         if args.keep:
             print("broker and sandbox left running (Ctrl+C to stop) - open http://127.0.0.1:8200/soc", flush=True)

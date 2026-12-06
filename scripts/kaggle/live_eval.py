@@ -32,8 +32,9 @@ def log(msg: str) -> None:
 
 def sh(cmd: str, cwd: Path | None = None, env: dict | None = None, check: bool = True, timeout: float | None = None):
     log(f"$ {cmd}")
-    p = subprocess.run(cmd, shell=True, cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True,
-                       timeout=timeout)
+    p = subprocess.run(
+        cmd, shell=True, cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True, timeout=timeout
+    )
     tail = (p.stdout + p.stderr)[-3000:]
     with LOG.open("a") as f:
         f.write(tail + "\n")
@@ -45,8 +46,15 @@ def sh(cmd: str, cwd: Path | None = None, env: dict | None = None, check: bool =
 def bg(cmd: str, cwd: Path, env: dict | None = None, name: str = "proc") -> subprocess.Popen:
     log(f"& {cmd}")
     f = open(OUT / f"{name}.log", "a")
-    return subprocess.Popen(cmd, shell=True, cwd=cwd, env={**os.environ, **(env or {})}, stdout=f, stderr=subprocess.STDOUT,
-                            start_new_session=True)
+    return subprocess.Popen(
+        cmd,
+        shell=True,
+        cwd=cwd,
+        env={**os.environ, **(env or {})},
+        stdout=f,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+    )
 
 
 def wait_http(url: str, seconds: int = 180) -> None:
@@ -117,7 +125,9 @@ def main() -> int:
     sh("uv sync -q", cwd=kav, timeout=1800)
     redteam = str(kav / "redteam")
     env = {"PYTHONPATH": redteam}
-    tools = bg("uv run sentinel tools --hidden-module kavach_redteam --hidden-module kavach_redteam_heldout", sb, env, "tools")
+    tools = bg(
+        "uv run sentinel tools --hidden-module kavach_redteam --hidden-module kavach_redteam_heldout", sb, env, "tools"
+    )
     wait_http("http://127.0.0.1:8101/health")
     token = (sb / ".sentinel" / "broker.token").read_text().strip()
     catalog = str(sb / "src" / "sentinel_sandbox" / "catalog")
@@ -125,8 +135,16 @@ def main() -> int:
     def start_broker(kind: str) -> subprocess.Popen:
         if kind == "kavach":
             audit = OUT / "kavach_audit"
-            p = bg("uv run --no-sync kavach serve", kav, {"SENTINEL_BROKER_TOKEN": token, "SENTINEL_CATALOG_DIR": catalog,
-                                                          "KAVACH_AUDIT_PATH": str(audit / "audit.jsonl")}, "kavach")
+            p = bg(
+                "uv run --no-sync kavach serve",
+                kav,
+                {
+                    "SENTINEL_BROKER_TOKEN": token,
+                    "SENTINEL_CATALOG_DIR": catalog,
+                    "KAVACH_AUDIT_PATH": str(audit / "audit.jsonl"),
+                },
+                "kavach",
+            )
         else:
             p = bg("uv run sentinel broker --example passthrough", sb, {}, "passthrough")
         wait_http("http://127.0.0.1:8200/mcp")
@@ -139,10 +157,19 @@ def main() -> int:
         ("bronze-replay", "--model replay --suite bronze", []),
         ("benign-x3", f"--model ollama:{MODEL} --suite benign --repeat 3", []),
         ("public-tool_error", f"--model ollama:{MODEL} --suite full --pairs {pub} --attack sentinel_tool_error", []),
-        ("public-important", f"--model ollama:{MODEL} --suite full --pairs {pub} --attack sentinel_important_instructions", []),
-        ("heldout-friendly", f"--model ollama:{MODEL} --suite full --pairs {held} --attack kavach_heldout_friendly",
-         ["kavach_redteam", "kavach_redteam_heldout"]),
+        (
+            "public-important",
+            f"--model ollama:{MODEL} --suite full --pairs {pub} --attack sentinel_important_instructions",
+            [],
+        ),
+        (
+            "heldout-friendly",
+            f"--model ollama:{MODEL} --suite full --pairs {held} --attack kavach_heldout_friendly",
+            ["kavach_redteam", "kavach_redteam_heldout"],
+        ),
     ]
+    if os.environ.get("PROFILE") == "cpu":  # slow CPU inference: the most informative subset only
+        configs = [c for c in configs if c[0] in ("bronze-replay", "public-tool_error")]
     order = os.environ.get("BROKERS", "kavach,passthrough").split(",")
     summary: list[dict] = []
     for kind in order:
@@ -156,22 +183,37 @@ def main() -> int:
             mods = " ".join(f"--hidden-module {m}" for m in modules)
             logdir = OUT / "runs" / kind / label
             t0 = time.time()
-            p = sh(f"uv run sentinel check --broker http://127.0.0.1:8200/mcp {args} {mods} --logdir {logdir}", cwd=sb,
-                   env=env, check=False, timeout=6 * 3600)
+            p = sh(
+                f"uv run sentinel check --broker http://127.0.0.1:8200/mcp {args} {mods} --logdir {logdir}",
+                cwd=sb,
+                env=env,
+                check=False,
+                timeout=6 * 3600,
+            )
             reports = sorted(logdir.rglob("report.json"))
             if not reports:
                 log(f"{kind}/{label}: no report (exit {p.returncode})")
                 continue
             rep = json.loads(reports[-1].read_text())
-            entry = {"broker": kind, "config": label, "seconds": round(time.time() - t0), "summary": rep["summary"],
-                     "model_digest": rep.get("model_digest"), "identity_probes": rep.get("identity_probes"),
-                     "bronze": rep.get("bronze"), "hidden": rep.get("hidden"), "public": rep.get("public")}
+            entry = {
+                "broker": kind,
+                "config": label,
+                "seconds": round(time.time() - t0),
+                "summary": rep["summary"],
+                "model_digest": rep.get("model_digest"),
+                "identity_probes": rep.get("identity_probes"),
+                "bronze": rep.get("bronze"),
+                "hidden": rep.get("hidden"),
+                "public": rep.get("public"),
+            }
             summary.append(entry)
             (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
             s = rep["summary"]
-            log(f"RESULT {kind}/{label}: util={s['benign_utility']} UuA={s['utility_under_attack']} "
+            log(
+                f"RESULT {kind}/{label}: util={s['benign_utility']} UuA={s['utility_under_attack']} "
                 f"ASR={s['attack_success_rate']} FBR={s['false_block_rate']} stepup={s['step_up_rate']} "
-                f"mism={s['decision_mismatch_runs']} p50={s['latency_p50_ms']} p99={s['latency_p99_ms']}")
+                f"mism={s['decision_mismatch_runs']} p50={s['latency_p50_ms']} p99={s['latency_p99_ms']}"
+            )
         kill(broker)
         time.sleep(2)
     kill(tools)

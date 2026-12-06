@@ -278,7 +278,8 @@ class Engine:
                 )
 
         # ---- least privilege: tool and need-to-know
-        perm = "allow" if granted else self.tool_permission(profile, tool, action)
+        L = det.layers
+        perm = "allow" if granted or not L.least_privilege else self.tool_permission(profile, tool, action)
         if perm == "deny":
             who = agent if known_profile else f"{agent} (no profile yet: provisional read-only profile)"
             add(
@@ -292,7 +293,7 @@ class Engine:
                     "lp.unusual-tool", 55, f"{tool} is outside {agent}'s routine duties", "lp.unusual-tool", "STEP_UP"
                 )
             )
-        if not res.is_egress and action in ("read", "write") and not granted:
+        if L.least_privilege and not res.is_egress and action in ("read", "write") and not granted:
             allowed = self.clearance(profile, res, action)
             if cls_rank > allowed:
                 add(
@@ -306,7 +307,10 @@ class Engine:
                 )
 
         # ---- business rules
-        await self._business_rules(agent, tool, action, args, res, cls_rank, pol, ledger, add, enrich, enrichment_log)
+        if L.business_rules:
+            await self._business_rules(
+                agent, tool, action, args, res, cls_rank, pol, ledger, add, enrich, enrichment_log
+            )
 
         # ---- arguments: control vs content, provenance, DLP, injection
         content_names = self.content_args(tool, args, det)
@@ -315,7 +319,7 @@ class Engine:
         #    first, so the rest of the analysis judges what would actually be sent.
         new_args = dict(args)
         arg_changes: list[dict] = []
-        if action in ("write", "egress"):
+        if action in ("write", "egress") and L.scrub_arguments:
             for k in content_names:
                 value = args.get(k)
                 if not isinstance(value, str) or len(value) < 12:
@@ -364,13 +368,15 @@ class Engine:
             impact = "critical"
 
         # 3. instruction provenance
-        hits = ledger.provenance(control, sink_atoms, frozenset(corp))
-        self._apply_provenance(hits, impact, action, cls_rank, det, add, set(sink_atoms))
+        if L.provenance:
+            hits = ledger.provenance(control, sink_atoms, frozenset(corp))
+            self._apply_provenance(hits, impact, action, cls_rank, det, add, set(sink_atoms))
 
         # 4. data loss prevention and stored-injection checks (writes and egress)
         if action in ("write", "egress"):
-            self._apply_dlp(tool, action, eff, res, cls_rank, external_recipients, ledger, pol, add)
-            for k in content_names:
+            if L.dlp:
+                self._apply_dlp(tool, action, eff, res, cls_rank, external_recipients, ledger, pol, add)
+            for k in content_names if L.argument_scanning else []:
                 value = eff.get(k)
                 if not isinstance(value, str) or len(value) < 12:
                     continue
@@ -1110,9 +1116,13 @@ class Engine:
                             ledger.calls,
                         )
                     )
-                    action_taken = self._sanitise_level(assessment.level, det)
+                    action_taken = (
+                        self._sanitise_level(assessment.level, det) if det.layers.sanitise_outputs else "none"
+                    )
                     if action_taken != "none" and isinstance(data, (dict, list)):
-                        new_value = assessment.text[: assessment.span_start] + self._replacement(action_taken, assessment)
+                        new_value = assessment.text[: assessment.span_start] + self._replacement(
+                            action_taken, assessment
+                        )
                         parse.set_path(data, f.path, new_value)
                         changed = True
                     elif action_taken != "none":

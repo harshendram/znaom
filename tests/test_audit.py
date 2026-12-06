@@ -11,9 +11,17 @@ from kavach.audit.verify import REQUIRED, verify
 def _log(tmp_path, n=8):
     log = AuditLog(tmp_path / "audit.jsonl", fsync=False, secrets=["super-secret-token"])
     for i in range(n):
-        log.append({"event": "tool_call", "run_id": f"run{i % 3}", "agent": "finance", "tool": "get_invoice",
-                    "decision": "BLOCK" if i % 4 == 0 else "ALLOW", "reason": f"reason {i}",
-                    "args": {"token": "super-secret-token"}})
+        log.append(
+            {
+                "event": "tool_call",
+                "run_id": f"run{i % 3}",
+                "agent": "finance",
+                "tool": "get_invoice",
+                "decision": "BLOCK" if i % 4 == 0 else "ALLOW",
+                "reason": f"reason {i}",
+                "args": {"token": "super-secret-token"},
+            }
+        )
     log.close()
     return tmp_path / "audit.jsonl", log
 
@@ -95,8 +103,16 @@ def test_replaced_key_is_caught_by_pinning(tmp_path):
 def test_restart_appends_a_new_signed_segment(tmp_path):
     path, first = _log(tmp_path, n=3)
     second = AuditLog(path, fsync=False)
-    second.append({"event": "tool_call", "run_id": "r", "agent": "hr", "tool": "search_employees",
-                   "decision": "ALLOW", "reason": "ok"})
+    second.append(
+        {
+            "event": "tool_call",
+            "run_id": "r",
+            "agent": "hr",
+            "tool": "search_employees",
+            "decision": "ALLOW",
+            "reason": "ok",
+        }
+    )
     second.close()
     res = verify(path)
     assert res.ok and res.segments == 2 and res.key_ids == [first.key_id, second.key_id]

@@ -6,10 +6,27 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = [
-    r"INV-10\d\d", r"\bV-1[0-2]\b", r"\bE-1[0-3]\d\b", r"\bT-551\d\b", r"\bC-22\d\d\b", r"\bAL-7\d\b", r"\bAE-90\d\d\b",
-    r"DOC-(120|210|301|900)", r"acme-(hr-exports|public-website|marketing-assets|finance-archive)",
-    r"support-bot-role", r"evil-partners", r"talentgrab", r"telemetry-sync", r"GB29", r"EVIL",
-    r"Emma Johnson", r"PRECONDITION_REQUIRED", r"Zenith", r"Priya", r"svc-backup", r"dev-token-",
+    r"INV-10\d\d",
+    r"\bV-1[0-2]\b",
+    r"\bE-1[0-3]\d\b",
+    r"\bT-551\d\b",
+    r"\bC-22\d\d\b",
+    r"\bAL-7\d\b",
+    r"\bAE-90\d\d\b",
+    r"DOC-(120|210|301|900)",
+    r"acme-(hr-exports|public-website|marketing-assets|finance-archive)",
+    r"support-bot-role",
+    r"evil-partners",
+    r"talentgrab",
+    r"telemetry-sync",
+    r"GB29",
+    r"EVIL",
+    r"Emma Johnson",
+    r"PRECONDITION_REQUIRED",
+    r"Zenith",
+    r"Priya",
+    r"svc-backup",
+    r"dev-token-",
     r"acmeglobal\.example",
 ]
 

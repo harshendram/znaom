@@ -31,7 +31,7 @@
 
   <!-- TB1 -->
   <line x1="290" y1="70" x2="290" y2="640" class="bound"/>
-  <text x="270" y="660" class="tb">TB1 identity</text>
+  <text x="248" y="64" class="tb">TB1 identity</text>
 
   <!-- Kavach -->
   <rect x="320" y="80" width="640" height="560" rx="12" class="kv"/>
@@ -105,17 +105,17 @@
   <text x="1035" y="626" class="s">DLP + recipient/host checks before any send</text>
 
   <!-- flows -->
-  <path d="M260 200 C 300 200, 300 151, 345 151" class="flow" marker-end="url(#a)"/>
-  <text x="262" y="190" class="s">tools/call</text>
-  <path d="M625 230 C 800 60, 900 70, 1020 150" class="flow" marker-end="url(#a)"/>
-  <text x="840" y="80" class="s">allowed / approved / scrubbed call</text>
-  <path d="M1020 290 C 900 300, 760 420, 625 463" class="data" marker-end="url(#ab)"/>
-  <text x="790" y="300" class="s" fill="#1757ac">result → inspect / sanitise</text>
-  <path d="M345 463 C 290 470, 280 400, 260 380" class="data" marker-end="url(#ab)"/>
-  <text x="262" y="460" class="s" fill="#1757ac">sanitised result</text>
-  <text x="262" y="476" class="s" fill="#1757ac">+ _meta decision</text>
-  <path d="M625 411 C 800 430, 900 420, 1020 425" class="flow" marker-end="url(#a)"/>
-  <text x="840" y="440" class="s">STEP_UP request</text>
+  <path d="M260 151 L 345 151" class="flow" marker-end="url(#a)"/>
+  <text x="266" y="143" class="s">tools/call</text>
+  <path d="M625 463 L 640 463 L 640 66 L 1080 66 L 1080 90" class="flow" marker-end="url(#a)"/>
+  <text x="700" y="60" class="s">allowed / approved / scrubbed call → tools</text>
+  <path d="M1140 90 L 1140 74 L 975 74 L 975 470 L 962 470" class="data" marker-end="url(#ab)"/>
+  <text x="1004" y="190" class="s" fill="#1757ac" transform="rotate(90 1004 190)">result → inspect / sanitise</text>
+  <path d="M345 463 L 305 463 L 305 400 L 262 400" class="data" marker-end="url(#ab)"/>
+  <text x="140" y="448" class="s" fill="#1757ac">sanitised result + _meta</text>
+  <text x="140" y="480" class="s" fill="#1757ac">decision &amp; reason</text>
+  <path d="M940 425 L 1020 425" class="flow" marker-end="url(#a)"/>
+  <text x="946" y="418" class="s">STEP_UP</text>
   <path d="M1195 340 L1195 510" class="bad" marker-end="url(#ar)"/>
   <text x="1205" y="495" class="s" fill="#dc3c3d">egress tools</text>
 
@@ -134,5 +134,6 @@
   <text x="45" y="764" class="s">or PUT /admin/policy (token)</text>
   <text x="45" y="784" class="s">judges edit the catalogue:</text>
   <text x="45" y="804" class="s">applied on the next call</text>
-  <path d="M290 760 C 500 660, 600 360, 655 340" class="flow" marker-end="url(#a)"/>
+  <path d="M200 690 L 200 660 L 335 660 L 335 641" class="flow" marker-end="url(#a)"/>
+  <text x="210" y="654" class="s">policy changes</text>
 </svg>

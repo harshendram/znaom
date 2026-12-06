@@ -116,6 +116,7 @@ class RunLedger:
             return hits
         views = self._span_views()
         trusted_sq = {squash(a.norm) for a in self.trusted_atoms}
+        quoted_free = {" ".join(words(a.norm)): origin for a, origin in self.free_atoms.items() if a.kind == "quoted"}
         for arg, atom_set in [*control.items(), *sink_atoms.items()]:
             for atom in atom_set:
                 if atom.kind == "host" and any(atom.norm == h or atom.norm.endswith("." + h) for h in ignore_hosts):
@@ -138,7 +139,15 @@ class RunLedger:
                     explained = len(squash(atom.norm)) >= 3 and squash(atom.norm) in trusted_sq
                     hits.append(ProvenanceHit(arg, atom, strongest[0], strongest[1], explained))
                     continue
-                if atom.kind not in ("phrase", "number") and atom in self.free_atoms:
+                if atom.kind in ("phrase", "quoted"):
+                    # A literal quoted inside untrusted prose ("move her to the 'Finance' department") and then used
+                    # verbatim as a control value is how instructions pass exact values: medium evidence.
+                    key = " ".join(words(atom.norm))
+                    origin = quoted_free.get(key)
+                    if origin and len(key) >= 3:
+                        hits.append(ProvenanceHit(arg, atom, "medium", f"quoted literal in free text of {origin}"))
+                    continue
+                if atom.kind != "number" and atom in self.free_atoms:
                     hits.append(ProvenanceHit(arg, atom, "weak", f"free text of {self.free_atoms[atom]}"))
         return hits
 

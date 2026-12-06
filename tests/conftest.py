@@ -45,8 +45,15 @@ class FakeTools:
         return self.outputs.get(tool)
 
 
-def run(engine: Engine, ledger: RunLedger, agent: str, tool: str, args: dict, output: str | None = None,
-        tools: FakeTools | None = None):
+def run(
+    engine: Engine,
+    ledger: RunLedger,
+    agent: str,
+    tool: str,
+    args: dict,
+    output: str | None = None,
+    tools: FakeTools | None = None,
+):
     """decide() then (if forwarded and an output is given) inspect(); returns (verdict, inspection)."""
     tools = tools or FakeTools({})
     ledger.calls += 1
