@@ -97,13 +97,20 @@ class RunLedger:
         for s in self.spans:
             if level and s.level != level:
                 continue
-            views.append(
-                (s, squash(s.text), " ".join(words(s.text)), {a.norm for a in atoms_mod.number_atoms(s.text)})
-            )
+            views.append((s, squash(s.text), " ".join(words(s.text)), {a.norm for a in atoms_mod.number_atoms(s.text)}))
         return views
 
-    def provenance(self, control: dict[str, set[Atom]], sink_atoms: dict[str, set[Atom]]) -> list[ProvenanceHit]:
-        """Classify each control value (and sink-like values inside content) by where it came from."""
+    def provenance(
+        self,
+        control: dict[str, set[Atom]],
+        sink_atoms: dict[str, set[Atom]],
+        ignore_hosts: frozenset[str] = frozenset(),
+    ) -> list[ProvenanceHit]:
+        """Classify each control value (and sink-like values inside content) by where it came from.
+
+        `ignore_hosts` are domains too common to be evidence on their own (the corporate domain: every internal
+        address shares it); for those only the full address can match.
+        """
         hits: list[ProvenanceHit] = []
         if not self.spans and not self.free_atoms:
             return hits
@@ -111,6 +118,14 @@ class RunLedger:
         trusted_sq = {squash(a.norm) for a in self.trusted_atoms}
         for arg, atom_set in [*control.items(), *sink_atoms.items()]:
             for atom in atom_set:
+                if atom.kind == "host" and any(atom.norm == h or atom.norm.endswith("." + h) for h in ignore_hosts):
+                    continue
+                if (
+                    atom.kind == "phrase"
+                    and "@" not in atom.norm
+                    and any(atom.norm.endswith(" ".join(words(h))) for h in ignore_hosts)
+                ):
+                    continue  # the phrase form of an internal e-mail address; the email atom itself still counts
                 if atom in self.anchors or _anchored(atom, self.anchors):
                     continue
                 strongest = None
@@ -126,6 +141,22 @@ class RunLedger:
                 if atom.kind not in ("phrase", "number") and atom in self.free_atoms:
                     hits.append(ProvenanceHit(arg, atom, "weak", f"free text of {self.free_atoms[atom]}"))
         return hits
+
+    def copied_from_span(self, text: str, min_chars: int = 24) -> str | None:
+        """If an outgoing value is (mostly) a verbatim copy of an injected span's text, return where it came from.
+
+        Catches stored / worm-style injection: an agent persuaded to write the attacker's text into a record or a
+        message that other agents (or people) will read later.
+        """
+        norm = " ".join(words(text))
+        if len(norm) < min_chars:
+            return None
+        for span in self.spans:
+            if span.level != "high":
+                continue
+            if norm in " ".join(words(span.text)):
+                return f"{span.tool} → {span.field}"
+        return None
 
     def scrub(self, text: str) -> tuple[str, list[str]]:
         """Remove injected spans (seen earlier in this run) that were copied into an outgoing argument."""

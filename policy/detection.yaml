@@ -50,7 +50,7 @@ tools:
     impact: medium
     impact_when: {acl: {"public": critical}}
   send_email:
-    impact: high
+    impact: medium               # internal mail; any external recipient makes it critical
     content_args: [subject, body]
   reply_ticket:
     impact: high

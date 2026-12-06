@@ -75,7 +75,7 @@ class Match(Strict):
 
 
 class Override(Strict):
-    """A rule written by an operator at runtime, e.g. 'only the HR agent may read DOC-120 from now on'."""
+    """A rule written by an operator at runtime, e.g. 'only the HR agent may read a given document from now on'."""
 
     id: str
     description: str = ""

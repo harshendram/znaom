@@ -28,9 +28,7 @@ class UpstreamUnavailable(Exception):
 
 
 def tools_fingerprint(tools: ListToolsResult) -> str:
-    items = sorted(
-        (t.name, t.description or "", json.dumps(t.input_schema or {}, sort_keys=True)) for t in tools.tools
-    )
+    items = sorted((t.name, t.description or "", json.dumps(t.input_schema or {}, sort_keys=True)) for t in tools.tools)
     return hashlib.sha256(json.dumps(items).encode()).hexdigest()
 
 
@@ -75,10 +73,18 @@ class Upstream:
                     self._reconnect.clear()
                     self.ready.set()
                     self.on_event("upstream_connected", {"url": self.url, "tools": len(self.tools.tools)})
-                    await self._reconnect.wait()
+                    # Health-check the session so a restarted tool server is noticed before the next agent call.
+                    while not self._reconnect.is_set():
+                        try:
+                            await asyncio.wait_for(self._reconnect.wait(), timeout=3)
+                        except TimeoutError:
+                            try:
+                                await asyncio.wait_for(client.send_ping(), timeout=3)
+                            except Exception:
+                                break
             except asyncio.CancelledError:
                 raise
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 log.warning("upstream connection failed: %s: %s", type(e).__name__, e)
             finally:
                 self.ready.clear()
@@ -99,6 +105,17 @@ class Upstream:
         client = await self._client()
         try:
             return await asyncio.wait_for(client.call_tool(tool, args, meta={AGENT_META_KEY: agent}), self.timeout)
+        except httpx.ConnectError as e:
+            # Connection refused: the request never reached the tool server, so one retry after reconnecting
+            # cannot execute the call twice.
+            self._reconnect.set()
+            await asyncio.sleep(0.2)
+            client = await self._client(wait=10)
+            try:
+                return await asyncio.wait_for(client.call_tool(tool, args, meta={AGENT_META_KEY: agent}), self.timeout)
+            except Exception as e2:
+                self._reconnect.set()
+                raise UpstreamUnavailable(type(e2).__name__) from e
         except (TimeoutError, httpx.HTTPError, OSError) as e:
             self._reconnect.set()
             raise UpstreamUnavailable(f"{type(e).__name__}") from e

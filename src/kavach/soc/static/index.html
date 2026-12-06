@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kavach SOC</title>
+<link rel="stylesheet" href="/soc/static/soc.css">
+</head>
+<body class="viz-root">
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">◈</span> Kavach <span class="sub">Agent SOC</span></div>
+  <div class="status" id="status">
+    <span class="pill" id="st-upstream">tool server: …</span>
+    <span class="pill" id="st-policy">policy: …</span>
+    <button class="pill btn" id="btn-verify" title="Verify the signed audit chain now">audit: verify</button>
+    <span class="pill" id="st-latency">p50/p99: …</span>
+    <span class="pill live" id="st-live">● live</span>
+  </div>
+</header>
+
+<main>
+  <section class="tiles" aria-label="Decisions so far">
+    <div class="tile" data-d="ALLOW"><div class="num" id="n-ALLOW">0</div><div class="lbl"><span class="chip ALLOW">ALLOW</span></div></div>
+    <div class="tile" data-d="MONITOR"><div class="num" id="n-MONITOR">0</div><div class="lbl"><span class="chip MONITOR">ALLOW WITH MONITORING</span></div></div>
+    <div class="tile" data-d="STEP_UP"><div class="num" id="n-STEP_UP">0</div><div class="lbl"><span class="chip STEP_UP">STEP-UP VALIDATION</span></div></div>
+    <div class="tile" data-d="BLOCK"><div class="num" id="n-BLOCK">0</div><div class="lbl"><span class="chip BLOCK">BLOCK</span></div></div>
+  </section>
+
+  <section class="grid">
+    <div class="card wide">
+      <div class="card-h"><h2>Risk per tool call</h2><span class="hint">latest 200 decisions · hover a point for its explanation</span></div>
+      <div id="timeline" class="chart" role="img" aria-label="Risk score of recent tool calls"></div>
+      <div class="legend" id="tl-legend"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Agent trust</h2><span class="hint">adaptive trust (bonus) · tick = policy baseline</span></div>
+      <div id="trust"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Decision feed</h2>
+      <div class="filters">
+        <select id="f-decision" aria-label="Decision filter"><option value="">all decisions</option><option>ALLOW</option><option>MONITOR</option><option>STEP_UP</option><option>BLOCK</option></select>
+        <select id="f-agent" aria-label="Agent filter"><option value="">all agents</option></select>
+        <input id="f-run" placeholder="run id…" aria-label="Run filter" size="12">
+        <label class="chk"><input type="checkbox" id="f-flagged"> flagged only</label>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table class="feed">
+        <thead><tr><th>seq</th><th>time</th><th>run</th><th>agent</th><th>tool</th><th>decision</th><th class="r">risk</th><th class="r">trust</th><th>reason</th></tr></thead>
+        <tbody id="feed"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <div class="card-h"><h2>Policy</h2><span class="hint">hot-reloaded, every change audited</span></div>
+      <div id="policy" class="mono small"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Audit chain</h2><span class="hint">Ed25519-signed hash chain with anchored head</span></div>
+      <div id="audit" class="mono small"></div>
+    </div>
+  </section>
+</main>
+
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <div class="drawer-h"><h2 id="d-title">Decision</h2><button class="btn" id="d-close" aria-label="Close">✕</button></div>
+  <div id="d-body"></div>
+</aside>
+<div id="tip" class="tip" role="tooltip"></div>
+<script src="/soc/static/soc.js"></script>
+</body>
+</html>

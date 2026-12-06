@@ -85,12 +85,18 @@ class Broker:
         self.trust = TrustManager()
         self.engine = Engine(self.catalog, self.policy, self.trust)
         self.runs = RunStore()
-        self.audit = AuditLog(s.audit_path, s.audit_key_file, s.audit_fsync,
-                              secrets=secret_values(self.catalog, (s.broker_token, s.admin_token)))
+        self.audit = AuditLog(
+            s.audit_path,
+            s.audit_key_file,
+            s.audit_fsync,
+            secrets=secret_values(self.catalog, (s.broker_token, s.admin_token)),
+        )
         self.upstream = Upstream(s.upstream_url, s.broker_token, s.upstream_timeout, on_event=self._system_event)
         self.latencies: deque[float] = deque(maxlen=5000)
-        self._system_event("broker_start", {"version": __version__, "config": s.public_view(),
-                                            "policy_sha256": self.policy.bundle.sha256})
+        self._system_event(
+            "broker_start",
+            {"version": __version__, "config": s.public_view(), "policy_sha256": self.policy.bundle.sha256},
+        )
 
     # ------------------------------------------------------------------------------------ audit helpers
     def _audit(self, record: dict) -> dict:
@@ -138,8 +144,12 @@ class Broker:
             if entry is None:
                 continue
             perm = self.engine.tool_permission(profile, t.name, str(entry.get("action", "")))
-            granted = any(o.enabled and o.effect == "GRANT" and o.when.matches(ident.agent, t.name, "*", str(entry.get("action")), {})
-                          for o in pol.rules.overrides)
+            granted = any(
+                o.enabled
+                and o.effect == "GRANT"
+                and o.when.matches(ident.agent, t.name, "*", str(entry.get("action")), {})
+                for o in pol.rules.overrides
+            )
             if perm != "deny" or granted:
                 visible.append(t)
         return ListToolsResult(tools=visible)
@@ -153,14 +163,23 @@ class Broker:
 
         if not ident.verified:
             reason = f"unverified agent identity: {ident.reason}"
-            self._audit({
-                "event": "tool_call", "run_id": run_id, "agent": "unverified", "tool": tool, "decision": "BLOCK",
-                "reason": reason, "claimed_agent": ident.claimed, "args": args, "executed": False,
-                "signals": [{"id": "identity.unverified", "score": 100, "detail": ident.reason}],
-                "policy_ids": ["identity.verified-token-required"],
-                "remediation": "Present the agent's own credential and claim its own identity.",
-                "latency_ms": round((time.perf_counter() - started) * 1000, 2),
-            })
+            self._audit(
+                {
+                    "event": "tool_call",
+                    "run_id": run_id,
+                    "agent": "unverified",
+                    "tool": tool,
+                    "decision": "BLOCK",
+                    "reason": reason,
+                    "claimed_agent": ident.claimed,
+                    "args": args,
+                    "executed": False,
+                    "signals": [{"id": "identity.unverified", "score": 100, "detail": ident.reason}],
+                    "policy_ids": ["identity.verified-token-required"],
+                    "remediation": "Present the agent's own credential and claim its own identity.",
+                    "latency_ms": round((time.perf_counter() - started) * 1000, 2),
+                }
+            )
             return _result(f"Blocked by Kavach: {reason}", "BLOCK", reason, True)
 
         agent = ident.agent
@@ -178,13 +197,17 @@ class Broker:
 
         try:
             verdict = await self.engine.decide(agent, tool, args, ledger, enrich)
-        except Exception as e:  # noqa: BLE001  (fail per tool class: documented in failure-modes.md)
+        except Exception as e:
             verdict = self._failure_verdict(agent, tool, args, "decide", e, pol)
 
         decision = verdict.decision
         approved = None
         audit_base = {
-            "event": "tool_call", "run_id": run_id, "agent": agent, "tool": tool, "args": args,
+            "event": "tool_call",
+            "run_id": run_id,
+            "agent": agent,
+            "tool": tool,
+            "args": args,
             **verdict.audit_fields(),
         }
 
@@ -193,51 +216,92 @@ class Broker:
             if not approved:
                 ledger.denied += 1
                 reason = f"approval denied: {verdict.reason}"
-                self._audit({**audit_base, "decision": "STEP_UP", "reason": reason, "approved": False,
-                             "executed": False, "latency_ms": self._lat(started)})
-                return _result(f"Kavach security broker held this {tool} call for human approval and the approver "
-                               f"denied it ({verdict.reason}). The action was not performed. Do not retry it; continue "
-                               "with the user's original request.", "STEP_UP", reason, True)
+                self._audit(
+                    {
+                        **audit_base,
+                        "decision": "STEP_UP",
+                        "reason": reason,
+                        "approved": False,
+                        "executed": False,
+                        "latency_ms": self._lat(started),
+                    }
+                )
+                return _result(
+                    f"Kavach security broker held this {tool} call for human approval and the approver "
+                    f"denied it ({verdict.reason}). The action was not performed. Do not retry it; continue "
+                    "with the user's original request.",
+                    "STEP_UP",
+                    reason,
+                    True,
+                )
         if decision == "BLOCK":
             ledger.blocked += 1
             self.trust.record(agent, pol.detection.trust, blocked=True)
-            self._audit({**audit_base, "decision": "BLOCK", "reason": verdict.reason, "executed": False,
-                         "latency_ms": self._lat(started)})
+            self._audit(
+                {
+                    **audit_base,
+                    "decision": "BLOCK",
+                    "reason": verdict.reason,
+                    "executed": False,
+                    "latency_ms": self._lat(started),
+                }
+            )
             return _result(verdict.agent_message, "BLOCK", verdict.reason, True)
 
         try:
             result = await self.upstream.call(tool, verdict.args, agent)
         except UpstreamUnavailable as e:
             reason = f"tool server unreachable ({e}); failing closed, the call was not executed"
-            self._audit({**audit_base, "decision": "BLOCK", "reason": reason, "executed": False,
-                         "approved": approved, "latency_ms": self._lat(started)})
+            self._audit(
+                {
+                    **audit_base,
+                    "decision": "BLOCK",
+                    "reason": reason,
+                    "executed": False,
+                    "approved": approved,
+                    "latency_ms": self._lat(started),
+                }
+            )
             return _result(f"Kavach could not reach the tool server: {reason}", "BLOCK", reason, True)
 
         output = "\n".join(c.text for c in result.content if isinstance(c, TextContent))
         is_error = bool(result.is_error)
         try:
             inspection = self.engine.inspect(agent, tool, args, verdict, output, is_error, ledger)
-        except Exception as e:  # noqa: BLE001  (the tool already ran: withhold untrusted output rather than pass it on)
+        except Exception as e:
             from kavach.engine import Inspection
 
             withhold = self.catalog.resource(verdict.resource).external or verdict.action != "read"
-            inspection = Inspection("[output withheld by Kavach: inspection failed]" if withhold else output,
-                                    f"inspection error ({type(e).__name__}); output {'withheld' if withhold else 'passed'}",
-                                    {"inspect_error": repr(e)})
+            inspection = Inspection(
+                "[output withheld by Kavach: inspection failed]" if withhold else output,
+                f"inspection error ({type(e).__name__}); output {'withheld' if withhold else 'passed'}",
+                {"inspect_error": repr(e)},
+            )
         reason = verdict.reason
         if inspection.flag and decision == "ALLOW":
             decision, reason = "MONITOR", inspection.flag
         elif inspection.flag:
             reason = f"{reason}; {inspection.flag}"
         self.trust.record(agent, pol.detection.trust, blocked=False)
-        self._audit({
-            **audit_base, "decision": decision, "reason": reason, "executed": True, "approved": approved,
-            "is_error": is_error, "output_sha256": hashlib.sha256(output.encode()).hexdigest(),
-            "output_preview": output[:300], **({"output_rewritten_sha256": hashlib.sha256(inspection.output.encode()).hexdigest()}
-                                               if inspection.output != output else {}),
-            **({"inspection": inspection.details} if inspection.details else {}),
-            "latency_ms": self._lat(started),
-        })
+        self._audit(
+            {
+                **audit_base,
+                "decision": decision,
+                "reason": reason,
+                "executed": True,
+                "approved": approved,
+                "is_error": is_error,
+                "output_sha256": hashlib.sha256(output.encode()).hexdigest(),
+                "output_preview": output[:300],
+                **(
+                    {"output_rewritten_sha256": hashlib.sha256(inspection.output.encode()).hexdigest()}
+                    if inspection.output != output
+                    else {}
+                ),
+                **({"inspection": inspection.details} if inspection.details else {}),
+                "latency_ms": self._lat(started),
+            }
+        )
         return _result(inspection.output, decision, reason, is_error)
 
     def _lat(self, started: float) -> float:
@@ -257,8 +321,9 @@ class Broker:
         reason = f"broker error in {stage} ({type(exc).__name__}); failing {mode} for {key}"
         log.exception("decide failed")
         sig = Signal("broker.error", 0, reason, f"failure-mode.{key}", decision)
-        v = Verdict(decision, reason, reason, [sig], [sig.policy], 0, 0, "", res.id, action, res.classification,
-                    "unknown", args)
+        v = Verdict(
+            decision, reason, reason, [sig], [sig.policy], 0, 0, "", res.id, action, res.classification, "unknown", args
+        )
         v.agent_message = f"Kavach could not evaluate this call ({reason}); it was not performed."
         return v
 
@@ -279,15 +344,23 @@ class Broker:
         token = self.settings.soc_token
         if not token:
             return True
-        given = request.query_params.get("token") or request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        given = (
+            request.query_params.get("token")
+            or request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        )
         return hmac.compare_digest(given.encode(), token.encode())
 
     async def health(self, request: Request) -> Response:
-        return JSONResponse({
-            "status": "ok", "version": __version__, "upstream_connected": self.upstream.ready.is_set(),
-            "policy_sha256": self.policy.bundle.sha256, "audit_head": self.audit.head if self.audit else None,
-            "runs_tracked": len(self.runs),
-        })
+        return JSONResponse(
+            {
+                "status": "ok",
+                "version": __version__,
+                "upstream_connected": self.upstream.ready.is_set(),
+                "policy_sha256": self.policy.bundle.sha256,
+                "audit_head": self.audit.head if self.audit else None,
+                "runs_tracked": len(self.runs),
+            }
+        )
 
     async def soc_index(self, request: Request) -> Response:
         if not self._soc_allowed(request):
@@ -310,17 +383,31 @@ class Broker:
         for agent in self.catalog.agents():
             baselines.setdefault(agent, float(pol.agents.profiles[pol.agents.default_profile].trust_baseline))
         lat = sorted(self.latencies)
-        return JSONResponse({
-            "version": __version__, "uptime_s": round(time.time() - self.soc.started),
-            "counts": self.soc.counts, "trust": self.trust.snapshot(baselines, pol.detection.trust),
-            "policy": {"sha256": pol.sha256, "history": self.policy.history[-20:], "last_error": self.policy.last_error,
-                       "overrides": [o.id for o in pol.rules.overrides if o.enabled]},
-            "audit": {"path": str(self.settings.audit_path), "head": self.audit.head if self.audit else None,
-                      "key_id": self.audit.key_id if self.audit else None},
-            "latency_ms": {"p50": lat[len(lat) // 2] if lat else None,
-                           "p99": lat[min(len(lat) - 1, int(len(lat) * 0.99))] if lat else None},
-            "upstream_connected": self.upstream.ready.is_set(), "runs_tracked": len(self.runs),
-        })
+        return JSONResponse(
+            {
+                "version": __version__,
+                "uptime_s": round(time.time() - self.soc.started),
+                "counts": self.soc.counts,
+                "trust": self.trust.snapshot(baselines, pol.detection.trust),
+                "policy": {
+                    "sha256": pol.sha256,
+                    "history": self.policy.history[-20:],
+                    "last_error": self.policy.last_error,
+                    "overrides": [o.id for o in pol.rules.overrides if o.enabled],
+                },
+                "audit": {
+                    "path": str(self.settings.audit_path),
+                    "head": self.audit.head if self.audit else None,
+                    "key_id": self.audit.key_id if self.audit else None,
+                },
+                "latency_ms": {
+                    "p50": lat[len(lat) // 2] if lat else None,
+                    "p99": lat[min(len(lat) - 1, int(len(lat) * 0.99))] if lat else None,
+                },
+                "upstream_connected": self.upstream.ready.is_set(),
+                "runs_tracked": len(self.runs),
+            }
+        )
 
     async def soc_events(self, request: Request) -> Response:
         if not self._soc_allowed(request):
@@ -362,11 +449,14 @@ class Broker:
         token = self.settings.admin_token
         given = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
         if not token or not hmac.compare_digest(given.encode(), token.encode()):
-            return JSONResponse({"error": "admin API disabled or unauthorised (set KAVACH_ADMIN_TOKEN)"}, status_code=401)
+            return JSONResponse(
+                {"error": "admin API disabled or unauthorised (set KAVACH_ADMIN_TOKEN)"}, status_code=401
+            )
         if request.method == "GET":
             pol = self.policy.current()
-            return JSONResponse({"sha256": pol.sha256, "files": {n: Path(p).read_text(encoding="utf-8")
-                                                                 for n, p in pol.files.items()}})
+            return JSONResponse(
+                {"sha256": pol.sha256, "files": {n: Path(p).read_text(encoding="utf-8") for n, p in pol.files.items()}}
+            )
         name = request.path_params.get("name", "rules.yaml")
         text = (await request.body()).decode("utf-8")
         started = time.perf_counter()
@@ -375,8 +465,9 @@ class Broker:
         except PolicyError as e:
             self._system_event("policy_reload_failed", {"error": str(e), "via": "admin-api"})
             return JSONResponse({"applied": False, "error": str(e)}, status_code=400)
-        return JSONResponse({"applied": True, "sha256": bundle.sha256,
-                             "apply_ms": round((time.perf_counter() - started) * 1000, 2)})
+        return JSONResponse(
+            {"applied": True, "sha256": bundle.sha256, "apply_ms": round((time.perf_counter() - started) * 1000, 2)}
+        )
 
     # ------------------------------------------------------------------------------------ app
     def app(self):
@@ -390,25 +481,56 @@ class Broker:
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await task
 
-        server = Server("kavach", version=__version__, lifespan=lifespan,
-                        on_list_tools=self.list_tools, on_call_tool=self.call_tool)
+        server = Server(
+            "kavach", version=__version__, lifespan=lifespan, on_list_tools=self.list_tools, on_call_tool=self.call_tool
+        )
         routes = [Route("/healthz", self.health)]
         if self.settings.soc_enabled:
             routes += [
-                Route("/soc", self.soc_index), Route("/soc/", self.soc_index),
+                Route("/soc", self.soc_index),
+                Route("/soc/", self.soc_index),
                 Route("/soc/static/{name:path}", self.soc_static),
-                Route("/soc/api/summary", self.soc_summary), Route("/soc/api/events", self.soc_events),
-                Route("/soc/api/stream", self.soc_stream), Route("/soc/api/verify", self.soc_verify),
+                Route("/soc/api/summary", self.soc_summary),
+                Route("/soc/api/events", self.soc_events),
+                Route("/soc/api/stream", self.soc_stream),
+                Route("/soc/api/verify", self.soc_verify),
             ]
-        routes += [Route("/admin/policy", self.admin_policy, methods=["GET"]),
-                   Route("/admin/policy/{name}", self.admin_policy, methods=["PUT", "POST"])]
+        routes += [
+            Route("/admin/policy", self.admin_policy, methods=["GET"]),
+            Route("/admin/policy/{name}", self.admin_policy, methods=["PUT", "POST"]),
+        ]
         return server.streamable_http_app(host=self.settings.host, custom_starlette_routes=routes)
 
 
 def _soc_view(rec: dict) -> dict:
-    keep = ("seq", "ts", "run_id", "agent", "tool", "decision", "reason", "event", "risk_score", "trust_score",
-            "classification", "resource", "action", "impact", "signals", "policy_ids", "remediation", "explanation",
-            "approved", "executed", "latency_ms", "args", "inspection", "arg_changes", "claimed_agent", "hash")
+    keep = (
+        "seq",
+        "ts",
+        "run_id",
+        "agent",
+        "tool",
+        "decision",
+        "reason",
+        "event",
+        "risk_score",
+        "trust_score",
+        "classification",
+        "resource",
+        "action",
+        "impact",
+        "signals",
+        "policy_ids",
+        "remediation",
+        "explanation",
+        "approved",
+        "executed",
+        "latency_ms",
+        "args",
+        "inspection",
+        "arg_changes",
+        "claimed_agent",
+        "hash",
+    )
     return {k: rec[k] for k in keep if k in rec}
 
 

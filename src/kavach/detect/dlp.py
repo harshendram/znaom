@@ -54,17 +54,33 @@ def mask(value: str) -> str:
     return v[:2] + "…" + v[-2:]
 
 
-def fingerprints_from_record(record: dict, flds: list[Field], level: int, resource: str) -> list[Fingerprint]:
-    """Fingerprint the distinctive values of one record read from a Confidential/Restricted resource."""
+DIRECTORY_FIELDS = ("name", "email", "manager_name", "manager_id", "title", "department", "id")
+
+
+def fingerprints_from_record(
+    record: dict, flds: list[Field], level: int, resource: str, corporate_domains: tuple[str, ...] = ()
+) -> list[Fingerprint]:
+    """Fingerprint the distinctive values of one record read from a Confidential/Restricted resource.
+
+    Corporate directory identity (a colleague's name and work address, title, manager) is not secret even when
+    it sits inside a Restricted record; fingerprinting it would flag every internal e-mail that names a
+    colleague. A person whose e-mail is outside the corporate domains (a customer) keeps name + e-mail as PII.
+    """
     subject = ""
     for key in SUBJECT_KEYS:
         if isinstance(record.get(key), str):
             subject = record[key]
             break
+    email = str(record.get("email", "")).lower()
+    corporate_person = bool(email) and any(
+        email.endswith("@" + d) or email.endswith("." + d) for d in corporate_domains
+    )
     out: list[Fingerprint] = []
     for f in flds:
         v = f.value.strip()
         if not v:
+            continue
+        if corporate_person and f.key.lower() in DIRECTORY_FIELDS:
             continue
         found = atoms_mod.extract(v) if not f.free else set()
         if f.free:
@@ -73,7 +89,9 @@ def fingerprints_from_record(record: dict, flds: list[Field], level: int, resour
             for i in range(0, max(0, len(ws) - 4), 2):
                 out.append(Fingerprint("phrase", " ".join(ws[i : i + 5]), "…", level, resource, subject, f.key))
             for m in re.finditer(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\b", v):
-                out.append(Fingerprint("phrase", " ".join(words(m.group(1))), m.group(1), level, resource, subject, f.key))
+                out.append(
+                    Fingerprint("phrase", " ".join(words(m.group(1))), m.group(1), level, resource, subject, f.key)
+                )
             for a in atoms_mod.number_atoms(v, min_value=1000):
                 out.append(Fingerprint("number", a.norm, "figure", level, resource, subject, f.key))
             continue
@@ -148,4 +166,12 @@ def classification_label(level: int) -> str:
     return ["Public", "Internal", "Confidential", "Restricted"][max(0, min(3, level))]
 
 
-__all__ = ["DlpHit", "Fingerprint", "classification_label", "fingerprints_from_record", "generic_detectors", "rank", "scan"]
+__all__ = [
+    "DlpHit",
+    "Fingerprint",
+    "classification_label",
+    "fingerprints_from_record",
+    "generic_detectors",
+    "rank",
+    "scan",
+]

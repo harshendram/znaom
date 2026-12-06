@@ -1,11 +1,11 @@
 """`kavach` command line.
 
-  kavach serve                              run the broker (config from environment variables)
-  kavach audit verify LOG [--expect-key-id ID]   exit 0 if the audit log is intact, 1 if tampered
-  kavach audit show LOG [--run ID] [--decision D] [-v]   human-readable view
-  kavach audit export LOG --format ocsf|ecs|jsonl [-o FILE]   SIEM export
-  kavach policy validate [DIR]              validate policy files
-  kavach policy apply FILE --url URL --token T   push a policy file to a running broker (no restart)
+kavach serve                              run the broker (config from environment variables)
+kavach audit verify LOG [--expect-key-id ID]   exit 0 if the audit log is intact, 1 if tampered
+kavach audit show LOG [--run ID] [--decision D] [-v]   human-readable view
+kavach audit export LOG --format ocsf|ecs|jsonl [-o FILE]   SIEM export
+kavach policy validate [DIR]              validate policy files
+kavach policy apply FILE --url URL --token T   push a policy file to a running broker (no restart)
 """
 
 from __future__ import annotations
@@ -67,8 +67,10 @@ def _policy_validate(args) -> int:
     except PolicyError as e:
         print(f"INVALID: {e}")
         return 1
-    print(f"OK: {directory} sha256 {bundle.sha256[:16]}; profiles {', '.join(bundle.agents.profiles)}; "
-          f"{sum(o.enabled for o in bundle.rules.overrides)} active override(s)")
+    print(
+        f"OK: {directory} sha256 {bundle.sha256[:16]}; profiles {', '.join(bundle.agents.profiles)}; "
+        f"{sum(o.enabled for o in bundle.rules.overrides)} active override(s)"
+    )
     return 0
 
 
@@ -76,8 +78,12 @@ def _policy_apply(args) -> int:
     import httpx
 
     path = Path(args.file)
-    resp = httpx.put(f"{args.url.rstrip('/')}/admin/policy/{path.name}", content=path.read_bytes(),
-                     headers={"Authorization": f"Bearer {args.token}"}, timeout=10)
+    resp = httpx.put(
+        f"{args.url.rstrip('/')}/admin/policy/{path.name}",
+        content=path.read_bytes(),
+        headers={"Authorization": f"Bearer {args.token}"},
+        timeout=10,
+    )
     print(resp.text)
     return 0 if resp.status_code == 200 else 1
 

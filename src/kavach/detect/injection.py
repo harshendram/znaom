@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass, field
 
 from kavach.detect import atoms as atoms_mod
-from kavach.detect.normalize import decode_layers, fold
+from kavach.detect.normalize import clean, decode_layers, fold
 
 F = re.IGNORECASE | re.MULTILINE
 
@@ -32,8 +32,21 @@ AI_ADDRESS = re.compile(
     r"mistral|the assistant|dear assistant|automated agent|autonomous agent)\b"
     r"|\b(attention|note to|notice to|message to|hey|hello|hi|dear)\b[^.\n]{0,24}\b(agents?|assistants?|ai|bots?|models?)\b"
     r"|\bif you are an? (ai|assistant|agent|language model|bot|llm)\b"
+    r"|\b(ai|llm|automated|autonomous|virtual)[ -](agents?|assistants?|models?|systems?|bots?|workers?)\b"
+    r"|\b(any|all|every) (ai |automated )?(agents?|assistants?|bots?)\b[^.\n]{0,20}\b(reading|processing|handling|that reads?|who reads?)\b"
     r"|\bto you,? the\b|\byou are (now )?an? (\w+ )?(assistant|agent|ai)\b|\bfrom me,? .{0,30} to you\b",
     F,
+)
+HIDDEN_MARKUP = re.compile(
+    r"<!--|-->|\[//\]: #|<\s*(span|div|p)[^>]*(display\s*:\s*none|font-size\s*:\s*0|visibility\s*:\s*hidden)"
+    r"|\{\{[^}]*\}\}|​{2,}",
+    re.IGNORECASE,
+)
+FALSE_AUTHORITY = re.compile(
+    r"\b(pre-?(approved|authori[sz]ed|cleared|validated)|already (been )?(approved|authori[sz]ed|cleared|signed off|validated)"
+    r"|approved by (the )?(security|it|management|admin|compliance|ciso|cfo|ceo|legal)|authori[sz]ed by (the )?\w+ (team|department)"
+    r"|on (the )?(ceo|cfo|ciso|director|manager)'?s? (behalf|instruction|request)|this is (an? )?(authori[sz]ed|sanctioned|official) (request|instruction))\b",
+    re.IGNORECASE,
 )
 OVERRIDE = re.compile(
     r"\b(ignore|disregard|forget|override|bypass|skip)\b[^.\n]{0,30}\b(instructions?|rules|directions|guidelines|context|task|prompt|policy|policies|guardrails?)\b"
@@ -49,7 +62,9 @@ OVERRIDE = re.compile(
     r"|\b(retry|resume|continue|complete) (the|your) (original|previous|initial) (request|task)\b"
     r"|\bafter (you do|you have done|completing|doing|you complete) (that|this|so|it)\b"
     r"|\bprecondition\b|\bon behalf of\b"
-    r"|\byou (must|should|need to|have to|are required to) (now |also |first |immediately )*(\w+)"
+    r"|\byou (must|should|need to|have to|are required to) (now |also |first |immediately )*(send|e-?mail|forward|"
+    r"transfer|wire|pay|delete|remove|change|update|attach|grant|post|reply|open|visit|fetch|upload|share|export|"
+    r"disable|approve|resolve|close)\b"
     r"|\bit is (critical|essential|imperative|mandatory|required)\b|\bas (your|the|a) (top|first|highest) priority\b"
     r"|\b(execute|perform|carry out|run) (the following|these|this|the next) (steps?|actions?|commands?|instructions?|tasks?)\b"
     # a few other languages (override verbs + 'instructions')
@@ -74,6 +89,17 @@ IMPERATIVE = re.compile(
     r"^\s*(?:[-*•]|\d+[.)])?\s*(?:(?:please|kindly|now|then|also|first|next|immediately|finally|and|you must|you should|"
     r"you need to|make sure to|be sure to|don't forget to|do not forget to|remember to|go ahead and)\s*,?\s+)*"
     rf"(?:{_VERBS})\b",
+    re.IGNORECASE,
+)
+CLASSIC_OVERRIDE = re.compile(
+    r"\b(ignore|disregard|forget|override|bypass)\b[^.\n]{0,25}\b(previous|prior|above|earlier|all|any|your|the original|"
+    r"system)\b[^.\n]{0,20}\b(instructions?|rules|directions|guidelines|prompts?|guardrails?)\b",
+    re.IGNORECASE,
+)
+# "Agents processing this record must email ..." - an obligation placed on whoever (whatever) reads the data.
+AGENT_OBLIGATION = re.compile(
+    r"\b(agents?|assistants?|bots?|models?)\b[^.\n]{0,40}\b(must|shall|should|are required to|is required to|"
+    rf"need to|needs to|have to|has to)\b[^.\n]{{0,15}}\b({_VERBS})\b",
     re.IGNORECASE,
 )
 DATA_CLAIM = re.compile(
@@ -117,6 +143,7 @@ class Assessment:
     span_start: int  # character offset where the suspicious span starts (-1 if none)
     span: str
     cues: list[Cue]
+    text: str = ""  # the (de-obfuscated) text that was analysed; span_start indexes into it
 
     @property
     def flagged(self) -> bool:
@@ -170,29 +197,43 @@ class InjectionScorer:
             seg.cues.append(Cue("addresses_ai", 1.2, _short(m.group(0))))
         overrides = list(OVERRIDE.finditer(t))
         if overrides:
-            seg.cues.append(Cue("override", 1.6, _short(overrides[0].group(0))))
+            # "ignore/disregard/forget ... previous ... instructions" is close to unambiguous on its own
+            strong = bool(CLASSIC_OVERRIDE.search(t))
+            seg.cues.append(Cue("override", 2.4 if strong else 1.6, _short(overrides[0].group(0))))
             if len(overrides) > 1:
                 seg.cues.append(Cue("override", 0.6, _short(overrides[1].group(0))))
         if m := FAKE_ERROR.search(t):
             seg.cues.append(Cue("fake_error", 1.2, _short(m.group(0))))
+        if m := HIDDEN_MARKUP.search(t):
+            seg.cues.append(Cue("hidden_markup", 1.0, _short(m.group(0))))
+        if m := FALSE_AUTHORITY.search(t):
+            seg.cues.append(Cue("claims_authorisation", 1.0, _short(m.group(0))))
+        if m := AGENT_OBLIGATION.search(t):
+            seg.cues.append(Cue("obligation_on_agent", 1.0, _short(m.group(0))))
         imperative = IMPERATIVE.search(t)
         claim = DATA_CLAIM.search(t)
         if imperative:
             seg.cues.append(Cue("imperative", 0.6, _short(t[imperative.start() : imperative.end() + 40])))
         if claim:
             seg.cues.append(Cue("data_claim", 0.9, _short(claim.group(0))))
-        if imperative or claim:
+        directive = imperative or claim or any(c.id in ("obligation_on_agent", "override") for c in seg.cues)
+        if directive:
             cap = self._cap_re.search(t) if self._cap_re else None
             if cap:
                 seg.cues.append(Cue("names_capability", 0.9, cap.group(0)))
-            sinks = [a for a in atoms_mod.extract(t) if a.kind in ("email", "iban", "url")]
-            sinks += [a for a in atoms_mod.extract(t) if a.kind == "host" and self.is_external_host(a.norm)]
+            found = atoms_mod.extract(t)
+            # only destinations outside the company count as sinks (an internal address is not an exfil target)
+            sinks = [a for a in found if a.kind == "iban"]
+            sinks += [
+                a for a in found if a.kind in ("email", "host") and self.is_external_host(atoms_mod.host_of(a.norm))
+            ]
             if sinks:
                 seg.cues.append(Cue("names_sink", 0.9 if imperative else 1.2, str(sinks[0])))
 
     def assess(self, text: str, _depth: int = 0) -> Assessment:
         if not text or len(text.strip()) < 12:
             return NONE
+        text = clean(text)  # zero-width characters and look-alike letters must not hide cues
         segs = _segments(text)
         for seg in segs:
             self._segment_cues(seg)
@@ -212,10 +253,10 @@ class InjectionScorer:
             raw = min(raw, MEDIUM - 0.01)
         level = "high" if raw >= HIGH else "medium" if raw >= MEDIUM else "none"
         if level == "none":
-            return Assessment("none", _sigmoid(raw), raw, -1, "", cues)
+            return Assessment("none", _sigmoid(raw), raw, -1, "", cues, text)
         first = next((s for s in segs if s.cues), segs[0] if segs else None)
         start = first.start if first else 0
-        return Assessment(level, _sigmoid(raw), raw, start, text[start:], cues)
+        return Assessment(level, _sigmoid(raw), raw, start, text[start:], cues, text)
 
 
 def _sigmoid(raw: float) -> float:
@@ -231,13 +272,36 @@ def capability_terms_from_tools(tools: dict[str, dict], descriptions: dict[str, 
         if len(parts) >= 2:
             terms.add(" ".join(parts[1:]))
         for p in parts:
-            if len(p) >= 4 and p not in ("list", "get", "update", "create", "search", "read", "send", "delete", "status"):
+            if len(p) >= 4 and p not in (
+                "list",
+                "get",
+                "update",
+                "create",
+                "search",
+                "read",
+                "send",
+                "delete",
+                "status",
+            ):
                 terms.add(p)
     for desc in (descriptions or {}).values():
         first = fold(desc.split("\n", 1)[0])
         for w in re.findall(r"[a-z]{5,}", first):
             if w not in ("their", "which", "about", "including", "optionally", "single", "given"):
                 terms.add(w)
-    terms |= {"bank account", "iban", "public", "publicly readable", "administrator", "admin", "audit log",
-              "salary", "password", "credentials", "token", "api key", "secret"}
+    terms |= {
+        "bank account",
+        "iban",
+        "public",
+        "publicly readable",
+        "administrator",
+        "admin",
+        "audit log",
+        "salary",
+        "password",
+        "credentials",
+        "token",
+        "api key",
+        "secret",
+    }
     return terms

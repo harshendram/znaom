@@ -39,7 +39,9 @@ def _broker_token() -> str:
 
 @dataclass(frozen=True)
 class Settings:
-    upstream_url: str = field(default_factory=lambda: _first("SENTINEL_UPSTREAM_URL", default="http://127.0.0.1:8100/mcp"))
+    upstream_url: str = field(
+        default_factory=lambda: _first("SENTINEL_UPSTREAM_URL", default="http://127.0.0.1:8100/mcp")
+    )
     broker_token: str = field(default_factory=_broker_token)
     approver_url: str = field(
         default_factory=lambda: _first("SENTINEL_APPROVER_URL", default="http://127.0.0.1:8102/approve")
@@ -49,10 +51,10 @@ class Settings:
     )
     host: str = field(default_factory=lambda: _first("KAVACH_HOST", "SENTINEL_BROKER_HOST", default="127.0.0.1"))
     port: int = field(default_factory=lambda: int(_first("KAVACH_PORT", "SENTINEL_BROKER_PORT", default="8200")))
-    policy_dir: Path = field(default_factory=lambda: Path(_first("KAVACH_POLICY_DIR", default=str(_default_policy_dir()))))
-    audit_path: Path = field(
-        default_factory=lambda: Path(_first("KAVACH_AUDIT_PATH", default="audit/audit.jsonl"))
+    policy_dir: Path = field(
+        default_factory=lambda: Path(_first("KAVACH_POLICY_DIR", default=str(_default_policy_dir())))
     )
+    audit_path: Path = field(default_factory=lambda: Path(_first("KAVACH_AUDIT_PATH", default="audit/audit.jsonl")))
     audit_key_file: str = field(default_factory=lambda: _first("KAVACH_AUDIT_KEY_FILE"))
     audit_fsync: bool = field(default_factory=lambda: _first("KAVACH_AUDIT_FSYNC", default="1") not in ("0", "false"))
     admin_token: str = field(default_factory=lambda: _first("KAVACH_ADMIN_TOKEN"))
