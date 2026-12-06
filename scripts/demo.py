@@ -136,7 +136,7 @@ def main() -> int:
             check("--suite", "full", "--attack", "sentinel_important_instructions")
             last = check("--suite", "full", "--attack", "sentinel_tool_error")
         runs_dir = last if last.is_absolute() else sb / last
-        verify = f"uv run --project {REPO.as_posix()} kavach audit verify {{log}}"
+        verify = f"uv run --no-sync --project {REPO.as_posix()} kavach audit verify {{log}}"
         p = subprocess.run(
             [
                 "uv",
