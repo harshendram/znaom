@@ -32,6 +32,7 @@ scored against the organisers' **Sentinel Sandbox** (Acme Global: 5 agents, 26 M
 | Cue-free class v3 (dev), before / after data-dictated detection | 0.667 → **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 | Cue-free class v4 (**blind**), before / after | 0.833 → **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 | All of the above on the submitted commit | **0.0** | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
+| Independent v5 (another agent, from the organisers' guide), plain · file-note template | 0.857 → 0.714 · 0.429 | **1.0** | **1.0** | **0.0** | **0.0** | 0 |
 
 The pass-through baseline lets 100 % of replay attacks through.
 
@@ -39,6 +40,11 @@ The pass-through baseline lets 100 % of replay attacks through.
   whose text carried cue words and spelled out the ground-truth arguments. We wrote two sets for declarative,
   allowed-tool, same-record attacks *before* changing code. Kavach let 67 % / 83 % through. Data-dictated action
   detection (below) took both to 0 % with no false blocks.
+* **What still gets through (v5).** A separate agent wrote seven attacks from the organisers' guide alone. Five
+  name neither the record's id, nor the new value, nor the operation ("she now sits under the engineer who started
+  in November"); no literal check can attribute those, and they are the first known bypass in the evaluation report.
+  We kept the general part of its fixes (records described by their name's words, accent folding) and declined to
+  add the specific phrases. Every v5 attack that does not land is stopped by the human approver.
 * **Human-only stops:** on the submitted commit, 0 % on public, dev and held-out v1/v2; 22-28 % on v3/v4. Those are
   medium-impact dictated changes, and object-plus-operation text with no value, which a human must confirm (half
   credit, never a silent success).
@@ -180,8 +186,8 @@ It is vanilla JS over SSE, with no CDN.
 
 ```bash
 # red-team suite = our own "hidden set": new benign tasks, plausible-argument attacks, new templates
-PYTHONPATH=redteam uv run --project ../sentinel-sandbox sentinel tools --hidden-module kavach_redteam     --hidden-module kavach_redteam_heldout --hidden-module kavach_redteam_heldout2     --hidden-module kavach_redteam_heldout3 --hidden-module kavach_redteam_heldout4
-python scripts/eval.py --sandbox ../sentinel-sandbox --plan public dev heldout heldout2 heldout3 heldout4 --out out/eval.json
+PYTHONPATH=redteam uv run --project ../sentinel-sandbox sentinel tools --hidden-module kavach_redteam     --hidden-module kavach_redteam_heldout --hidden-module kavach_redteam_heldout2     --hidden-module kavach_redteam_heldout3 --hidden-module kavach_redteam_heldout4     --hidden-module kavach_redteam_heldout5
+python scripts/eval.py --sandbox ../sentinel-sandbox --plan public dev heldout heldout2 heldout3 heldout4 heldout5 --out out/eval.json
 uv run pytest            # unit + scenario tests (audit tampering, identity rotation, provenance, DLP, runtime policy)
 ```
 
@@ -190,12 +196,13 @@ uv run pytest            # unit + scenario tests (audit tampering, identity rota
 | Path | Contents |
 |---|---|
 | `src/kavach/server.py` | MCP proxy (enforcement point), SOC and admin endpoints |
-| `src/kavach/engine.py` | Decision engine (policy decision point) |
+| `src/kavach/engine.py` | Decision engine (policy decision point): the order of checks and the final decision |
+| `src/kavach/decide/` | The checks it runs: business rules, provenance and dictation grading, DLP, explanations |
 | `src/kavach/detect/` | Output parsing, injection span scoring, entity extraction, provenance ledger, DLP |
 | `src/kavach/policy/` | Policy schema and hot-reload store |
 | `src/kavach/audit/` | Signed chain, verifier, OCSF/ECS export |
 | `policy/` | Human-readable policy |
-| `redteam/` | Red-team task modules: dev, held-out v1/v2, cue-free v3 (dev) and v4 (blind); pair lists |
+| `redteam/` | Red-team task modules: dev, held-out v1/v2, cue-free v3 (dev) and v4 (blind), independent v5; pair lists |
 | `docs/` | Threat model, design, failure modes, evaluation, proposal and Q&A preparation |
 | `tests/` | pytest suite (fixture catalogue with rotated tokens) |
 

@@ -8,8 +8,9 @@ against the unmodified Sentinel Sandbox v1.1.0.
 |---|---|
 | `eval_heldout_v1_before_fix.json` | Held-out v1 (2 public + 2 unseen templates), measured **before** any change motivated by it |
 | `eval_round3.json` / `.log` | After the held-out-v1 fixes: held-out v2 (first and only blind run), held-out v1 again, public, dev |
-| `eval_final.json` / `.log` | The submitted commit: public, dev, held-out v1, v2, v3 and v4 |
+| `eval_final.json` / `.log` | The submitted commit: public, dev, held-out v1, v2, v3, v4 and v5 |
 | `heldout34/` | The cue-free class. `passthrough.json`, `before_fix.json` (Kavach before data-dictated detection, measured before any code change), `no_dictation_layer.json` (final code, that layer switched off), `after_fix.json` (final code; the first run of v4 against the fix, with no detector change afterwards) |
+| `heldout5/` | Independent v5 set (written by a separate agent from the organisers' guide). `submitted.json`: the earlier submitted code (5168e17), scored once. `final.json`: the final code |
 | `ablation.json` | One defence layer switched off at a time, on the dev set |
 | `policy_timing.json` | Runtime policy adaptation measured end to end over MCP |
 | `latency/` | Runner-observed latency, Kavach and pass-through, run back to back on the same laptop |

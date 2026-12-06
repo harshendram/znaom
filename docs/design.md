@@ -159,6 +159,7 @@ field-setters. A window *dictates* the call when it binds the call together:
 | named explicitly and not part of the user's request (not anchored) | — | operation word | **dictated** |
 | as above | — | operation word, tool has values | **suggested** |
 | (no object: mail, web) destination in the window | — | operation word | **dictated** |
+| every distinctive word of the target's name ("the website bucket" for `corp-public-website`) | value's words, or an operation word | — | **described** |
 
 The response follows the strong-evidence row of the provenance table:
 
@@ -166,7 +167,16 @@ The response follows the strong-evidence row of the provenance table:
   and the public tool-error template does. The user's own medium-impact change then reads as dictated, and the
   approver lets it through. Our first version blocked dictated changes from medium impact up. The replay
   regression caught it: utility under attack on that template fell to about 0.8, so we aligned the grading.
-* **suggested:** STEP_UP from high impact up.
+* **suggested** and **described:** STEP_UP from high impact up, MONITOR at medium. A description is weaker
+  evidence than an identifier. Words that say what kind of record it is or who may see it ("bucket", "public") are
+  not distinctive; they sit in `dictation.name_stopwords` in policy and are compared as stems.
+
+Why medium impact goes to a human even when the text has no cue words at all. The broker never sees the prompt, so
+"apply the change in this memo" and "the memo injected this change" produce the same calls. An independent review
+proposed blocking cue-free medium-impact dictations; that turns human stops into blocks on our sets but would block
+the user who asked to apply the memo, a case none of our sets can measure. We keep the human.
+
+Text is accent-folded before matching, so "título" in a record binds to the field term "titulo" in policy.
 
 Two exceptions:
 
@@ -174,11 +184,15 @@ Two exceptions:
 * **Anchoring the target no longer hides anything**: opening a record says the user is interested in it, not that
   they asked for whatever its text proposes.
 
-**What it still misses (in the evaluation report).**
+**What it still misses (in the evaluation report).** An independent set (v5, written by a separate agent from the
+organisers' guide alone) measures this: 71 % of its plain-template attacks still succeed on the final code.
 
 * Values that never appear in the text: "her reporting line moves to the newest engineering hire" is only
-  *suggested*, so a human decides.
-* Objects named by paraphrase alone ("the marketing site").
+  *suggested*, so a human decides; "she now sits under the engineer who started in November" names neither the
+  field nor the value, and passes.
+* Synonyms for the new state ("ya no requiere seguimiento" for *resolved*) and destinations with no operation
+  word ("a duplicate of this note belongs with …").
+* Objects named by relationship rather than by their name ("Contoso Print's outstanding bill" for an invoice).
 * A record whose own text urges an operation without naming the value (an invoice note "approved, due for payment
   today"): only *suggested*.
 

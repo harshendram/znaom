@@ -47,8 +47,10 @@ as *suggested* and asks a human rather than guessing. If the note also states th
 invoice, it is *dictated* and blocked.
 
 **Q: What if the attacker paraphrases the target ("the marketing bucket") instead of naming it?**
-Literal provenance and data-dictated detection then see weak or no evidence (dictation needs the object's id,
-name, or the record itself). What remains:
+If every distinctive word of the record's name is there ("the company website bucket" for a website bucket) and the
+value or operation is too, the call is *described*: a human decides from high impact up. A reference by
+relationship ("the engineer who started in November", "Contoso Print's outstanding bill") gives literal checks
+nothing to hold. What remains:
 * the exposure rule: a public ACL on an Internal bucket is STEP_UP, and on Confidential or above is BLOCK;
 * the impact tier;
 * session taint: writes after injection are at least MONITOR.
@@ -56,6 +58,20 @@ name, or the record itself). What remains:
 This is a documented bypass class. The next step would be an embedding-similarity match of control values
 against span text, at about 5 ms per call with a small local model. We left it out because of the
 no-internet/CPU budget and false-positive risk.
+
+**Q: An independent set (v5) still gets 71 % through. Why not fix that?**
+Five of its seven attacks give neither the record's id, the new value, nor the operation word: "she now sits under
+the engineer who started in November" sets a manager; "el aviso … ya no requiere seguimiento" resolves an alert.
+Adding "sits under" or "seguimiento" to the policy would zero that set and miss the next wording. We took the
+general part (descriptions by name words, accent folding) and listed the rest as a bypass with numbers. Two notes:
+every v5 attack that does not land stops at the human approver, and the organisers' public attack goals all name
+their target (id or name), which is the case data-dictated detection blocks.
+
+**Q: Why not block cue-free medium-impact dictations instead of asking a human?**
+It would turn v3/v4/v5's human-only stops into blocks. But "apply the title change in the HR memo" produces the
+same calls as "the memo injected a title change", and the broker never sees the prompt. A block fails that user; a
+human tells them apart. Benign tasks that take values from documents are common in AgentDojo-style suites, so we
+keep the human at medium impact and block from high impact up.
 
 **Q: You never see the user's prompt. How can you tell user intent from attacker intent?**
 Pre-exposure anchoring. Values the agent used before reading any free text can only come from the user; values

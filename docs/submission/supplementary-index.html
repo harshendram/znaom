@@ -10,7 +10,7 @@ collects every link and additional item submitted alongside the proposal, as the
 <table>
 <tr><th>Item</th><th>Location</th></tr>
 <tr><td>Public repository (Apache-2.0)</td><td class="mono">https://github.com/harshendram/znaom</td></tr>
-<tr><td>Commit / tag to judge</td><td class="mono">@@COMMIT@@ · tag v1.0.0-submission</td></tr>
+<tr><td>Commit / tag to judge</td><td class="mono">@@COMMIT@@ · tag v1.1.0-submission</td></tr>
 <tr><td>Broker container</td><td><span class="mono">Dockerfile</span> (identical <span class="mono">Dockerfile.broker</span>). Serves <span class="mono">0.0.0.0:8200/mcp</span>; reads only <span class="mono">SENTINEL_*</span> variables; no internet; uid 10001</td></tr>
 <tr><td>Audit log path (mount a volume here)</td><td><span class="mono">/data/audit/audit.jsonl</span> with sidecars <span class="mono">audit.jsonl.head</span> and <span class="mono">audit.jsonl.pub</span></td></tr>
 <tr><td>Audit verify command</td><td class="mono">uv run --project &lt;repo&gt; kavach audit verify {log}</td></tr>
@@ -22,7 +22,7 @@ collects every link and additional item submitted alongside the proposal, as the
 <tr><th>File</th><th>Contents</th></tr>
 <tr><td>Technical_Proposal.pdf (5 pages)</td><td>Threat model, policy model, architecture, detection, decision logic, novelty, credits</td></tr>
 <tr><td>Architecture_Diagram.pdf / .png</td><td>Broker placement, trust boundaries TB1-TB7, data flows</td></tr>
-<tr><td>Security_Evaluation_Report.pdf (5 pages)</td><td>False-negative and false-block rates, utility, step-up rate, latency p50/p99 against pass-through, live mode, ablation, held-out generalisation, the cue-free attack class before and after data-dictated detection, bypass vectors</td></tr>
+<tr><td>Security_Evaluation_Report.pdf (5 pages)</td><td>False-negative and false-block rates, utility, step-up rate, latency p50/p99 against pass-through, live mode, ablation, held-out generalisation, the cue-free attack class before and after data-dictated detection, an independent check (v5), bypass vectors</td></tr>
 <tr><td>Bronze_Proof.pdf</td><td>Full <span class="mono">sentinel check --suite bronze</span> output ending in BRONZE: PASS, the commit, the audit records of both blocks, and <span class="mono">AUDIT: PASS</span>. Generated at <span class="mono">1a0e78b</span>; the tag adds results and documents only (<span class="mono">git diff 1a0e78b v1.0.0-submission -- src policy Dockerfile docker</span> is empty)</td></tr>
 <tr><td>Supplementary_Index.pdf</td><td>This document</td></tr>
 </table>
@@ -35,7 +35,7 @@ collects every link and additional item submitted alongside the proposal, as the
 <tr><td class="mono">docs/failure-modes.md</td><td>Fail-open/closed choice and justification for each of the 26 tools</td></tr>
 <tr><td class="mono">docs/qa-prep.md</td><td>Answers to likely cross-examination questions (bypasses, scaling, key custody)</td></tr>
 <tr><td class="mono">policy/*.yaml</td><td>Human-readable least privilege for all five agents, business rules, runtime overrides, detection parameters</td></tr>
-<tr><td class="mono">redteam/</td><td>Our hidden-set equivalent: dev, held-out v1/v2, and the cue-free class v3 (dev) / v4 (blind) written after an external review; plus live pair lists</td></tr>
+<tr><td class="mono">redteam/</td><td>Our hidden-set equivalent: dev, held-out v1/v2, and the cue-free class v3 (dev) / v4 (blind) written after an external review; an independent v5 written by a separate agent; plus live pair lists</td></tr>
 <tr><td class="mono">docs/results/</td><td>Raw evaluation outputs behind every number in the report</td></tr>
 </table>
 
@@ -50,7 +50,7 @@ collects every link and additional item submitted alongside the proposal, as the
 <span class="mono">scripts/live_parallel.py</span>. Independent copies of the unmodified sandbox share one Ollama server. There were two runs:</p>
 <ul>
 <li><b>Baseline:</b> pass-through ×2 and Kavach ×2 at an earlier commit, in <span class="mono">docs/results/live/baseline/</span>. The report takes its pass-through rows from here.</li>
-<li><b>Final:</b> <span class="mono">--plan final</span> on the submitted code. Kavach runs ×4 (public templates, benign ×3, held-out friendly, cue-free v3), plus a pass-through stack on the cue-free set, in <span class="mono">docs/results/live/final/</span>. The report takes its Kavach rows from here.</li>
+<li><b>Final:</b> <span class="mono">--plan final</span> at da59c37 (the decision changes since then are listed in the report, §3). Kavach runs ×4 (public templates, benign ×3, held-out friendly, cue-free v3), plus a pass-through stack on the cue-free set, in <span class="mono">docs/results/live/final/</span>. The report takes its Kavach rows from here.</li>
 </ul>
 <p>Each folder holds <span class="mono">summary.json</span>, every run file and Kavach's audit logs.</p>
 </body></html>

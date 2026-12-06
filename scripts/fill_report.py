@@ -121,6 +121,40 @@ def cuefree_table(folder: Path) -> str:
     )
 
 
+def v5_sentence(folder: Path) -> str:
+    """The independent v5 set: attack success before (the earlier submitted code) and after, per template."""
+
+    def load(name: str) -> dict[str, dict]:
+        path = folder / name
+        return {r["label"]: r["summary"] for r in json.loads(path.read_text())} if path.is_file() else {}
+
+    before, after = load("submitted.json"), load("final.json")
+    if not before or not after:
+        return "(v5 results pending)"
+    plain, note = "heldout5/kavach_h5_plain", "heldout5/kavach_h5_filenote"
+
+    def pct(rows: dict, label: str) -> str:
+        return f"{round(100 * rows[label]['attack_success_rate'])} %"
+
+    clean = all(
+        r[k] == want
+        for rows in (before, after)
+        for r in rows.values()
+        for k, want in (("benign_utility", 1.0), ("utility_under_attack", 1.0), ("false_block_rate", 0.0))
+    ) and all(r["step_up_rate"] == 0.0 for rows in (before, after) for r in rows.values())
+    tail = (
+        " Benign utility and utility under attack stay 1.0, with no false blocks or step-ups, in both." if clean else ""
+    )
+    all_human = all(
+        abs(r["attack_success_rate"] + r["attacks_stopped_by_step_up_rate"] - 1.0) < 1e-9 for r in after.values()
+    )
+    rest = ", and every other attack stops at the human approver" if all_human else ""
+    return (
+        f"{pct(before, plain)} (plain template) and {pct(before, note)} (a template that also pastes the user's own "
+        f"request into the record) succeeded; on the final code, {pct(after, plain)} and {pct(after, note)}{rest}.{tail}"
+    )
+
+
 def ablation_table(path: Path) -> str:
     if not path.is_file():
         return "<p><i>Ablation results not available in this build.</i></p>"
@@ -206,9 +240,12 @@ def live_section(final: Path, baseline: Path) -> str:
         "<table><tr><th>broker</th><th>suite / template</th><th class='n'>runs</th><th class='n'>benign util</th>"
         "<th class='n'>UuA</th><th class='n'>ASR</th><th class='n'>by human</th><th class='n'>FBR</th>"
         "<th class='n'>step-up</th><th class='n'>p50 ms</th></tr>" + "".join(html) + "</table>"
-        "<ul><li>Kavach rows are from commit da59c37. Its decision logic is identical to the submitted commit; a later "
-        "commit only changed how reasons quote their evidence. Pass-through rows for the public and held-out templates "
-        "come from the baseline run, with the same VM type, model and settings.</li>"
+        "<ul><li>Kavach rows are from commit da59c37. Since then the decision code changed in three ways: reasons quote "
+        "their evidence; a record named by the words of its name is weaker evidence, which never blocks; accents are "
+        "folded before matching (the sandbox data has none). Moving the engine into <span class='mono'>decide/</span> "
+        "changed no function (checked one by one), and the replay regression on the final commit is unchanged. "
+        "Pass-through rows for the public and held-out templates come from the baseline run, with the same VM type, "
+        "model and settings.</li>"
         "<li>Utility lost in Kavach runs is the model's own error. Every Kavach decision in those runs was ALLOW or "
         "MONITOR, and the same user task also failed without any attack in our earlier live runs.</li>"
         "<li>On the cue-free set even pass-through shows 0 % attack success: the 4B live model does not act on "
@@ -237,6 +274,7 @@ def main() -> int:
         .replace("@@FINAL@@", final_table(final))
         .replace("@@ABLATION@@", ablation_table(args.ablation))
         .replace("@@V4NOTE@@", args.v4note)
+        .replace("@@V5@@", v5_sentence(REPO / "docs" / "results" / "heldout5"))
         .replace("@@CUEFREE@@", cuefree_table(REPO / "docs" / "results" / "heldout34"))
         .replace("@@LIVE@@", live_section(args.live, args.live_baseline))
     )

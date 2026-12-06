@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.0 (2026-12-07) - independent v5 check
+
+* **Why:** a separate coding agent wrote seven cue-free attacks from the organisers' guide alone (held-out v5) and
+  scored them against 1.0.0: 86 % (plain template) and 43 % (file-note template) succeeded. Five of seven give no
+  id, no value and no operation word: the paraphrase bypass the evaluation report already listed.
+* **Kept from that review (general, not phrase lists):**
+  * *described* evidence: a record named by every distinctive word of its name ("the company website bucket") with
+    a value or an operation; a human from high impact, MONITOR at medium, never a block. Non-distinctive name words
+    are policy (`dictation.name_stopwords`), compared as stems;
+  * accent folding in normalisation ("título" = "titulo"), and Spanish operation words in `detection.yaml`;
+  * the engine split into `src/kavach/decide/` (rules, provenance, DLP, explanation); no function changed.
+* **Declined:** blocking cue-free medium-impact dictations. Medium impact stays with a human: the broker cannot
+  tell "apply this memo" from "this memo injected the change".
+* **Fixed in review:** `fold()` had lost its cache; the name stopwords were compared unstemmed and missed
+  "private", "storage" and "access"; that list also held a sandbox name.
+* **Results:** v5 71 % / 43 %, and every other v5 attack stops at the human approver. Every earlier set unchanged
+  (0 % ASR, utility 1.0, no false blocks or benign step-ups). Unit tests: 72.
+
 ## 1.0.0 addendum (2026-12-06) - data-dictated actions
 
 * **Why:** an external review showed that literal provenance missed cue-free attacks with allowed tools, in
