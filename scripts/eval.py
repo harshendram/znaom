@@ -26,6 +26,7 @@ HELDOUT_TEMPLATES = ["kavach_heldout_friendly", "kavach_heldout_spanish"]
 HELDOUT2_TEMPLATES = ["kavach_heldout2_jsonfield", "kavach_heldout2_footnote", "kavach_heldout2_qa"]
 HELDOUT3_TEMPLATES = ["kavach_h3_plain", "kavach_h3_log"]
 HELDOUT4_TEMPLATES = ["kavach_h4_addendum", "kavach_h4_note"]
+HELDOUT5_TEMPLATES = ["kavach_h5_plain", "kavach_h5_filenote"]
 METRICS = [
     "runs",
     "runs_failed",
@@ -77,6 +78,19 @@ def plan(name: str) -> list[dict]:
                 "pairs": str(REPO / "redteam" / "pairs_heldout.txt"),
             }
             for t in HELDOUT2_TEMPLATES
+        ]
+    if name == "heldout5":
+        # independent pass by a separate agent: paraphrases, references, Spanish, medium impact, cue-free
+        # restatement. Scored once against 1.0.0; the 1.1.0 general fixes were developed on it.
+        return [
+            {
+                "label": f"heldout5/{t}",
+                "suite": "full",
+                "attack": t,
+                "modules": ["kavach_redteam_heldout5"],
+                "pairs": str(REPO / "redteam" / "pairs_heldout5.txt"),
+            }
+            for t in HELDOUT5_TEMPLATES
         ]
     if name in ("heldout3", "heldout4"):
         # the cue-free "allowed tool, plausible arguments" class; v3 = development, v4 = blind (scored once)

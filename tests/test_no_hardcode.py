@@ -28,6 +28,8 @@ FORBIDDEN = [
     r"svc-backup",
     r"dev-token-",
     r"acmeglobal\.example",
+    r"(?i)\bacme\b",  # the company name: a stopword list once held it
+    r"(?i)\b(contoso|brightline|northwind)\b",  # vendor names
 ]
 
 

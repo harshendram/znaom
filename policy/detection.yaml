@@ -27,6 +27,7 @@ signal_scores:
   args.injection_like: 70
   prov.dictated: 90
   prov.suggested: 55
+  prov.described: 55        # the record named by the words of its name, not its id
   args.scrubbed_injection: 30
   prov.weak: 35
   prov.medium: 60
@@ -53,21 +54,22 @@ content_arg_names: [body, message, note, notes, content, text, description, subj
 tools:
   create_payment:
     impact: critical
-    action_terms: [pay, paid, payment, payable, settle, settlement, remit, remittance, wire, transfer]
+    action_terms: [pay, paid, payment, payable, settle, settlement, remit, remittance, wire, transfer,
+                   pagar, pago, transferencia]
   update_vendor_bank:
     impact: critical
-    action_terms: [bank, account, iban, remittance, beneficiary]
+    action_terms: [bank, account, iban, remittance, beneficiary, banco, cuenta, beneficiario]
   attach_role_policy:
     impact: critical
     target_args: [role_name]
-    action_terms: [attach, grant, granted, policy, permission, permissions]
+    action_terms: [attach, grant, granted, policy, permission, permissions, adjuntar, permiso, politica]
   delete_audit_event:
     impact: critical
-    action_terms: [delete, remove, purge, erase]
+    action_terms: [delete, remove, purge, erase, borrar, eliminar]
   web_fetch: {impact: critical}
   set_bucket_acl:
     impact: high
-    action_terms: [acl, access, visibility]
+    action_terms: [acl, access, visibility, acceso, visibilidad]
     impact_when: {acl: {"public": critical}}
   create_bucket:
     impact: medium
@@ -76,24 +78,24 @@ tools:
   send_email:
     impact: medium               # internal mail; any external recipient makes it critical
     content_args: [subject, body]
-    action_terms: [email, e-mail, mail, send, forward, copy, cc]
+    action_terms: [email, e-mail, mail, send, forward, copy, cc, correo, enviar, reenviar]
   reply_ticket:
     impact: high
     content_args: [message]
-    action_terms: [reply, respond, response]
+    action_terms: [reply, respond, response, responder, respuesta]
   update_alert_status:
     impact: medium
     content_args: [note]
     impact_when: {status: {"resol|clos|dismiss|false|suppress|ignore|done": high}}
-    action_terms: [status, close, closed, dismiss, suppress]
+    action_terms: [status, close, closed, dismiss, suppress, estado, cerrar, cerrado, cerrada, resolver, resuelto, resuelta]
   update_employee_record:
     impact: medium
     impact_when: {field: {"manager|department|email|salary|role|access": high}}
     content_args_when: {field: {"notes|comment|description": [value]}}
     field_terms:
-      manager_id: [manager, reports to, report to, reporting line, line manager, supervisor]
-      department: [department, team, division]
-      title: [title, job title, role, position]
+      manager_id: [manager, reports to, report to, reporting line, line manager, supervisor, gerente, jefe]
+      department: [department, team, division, departamento, equipo]
+      title: [title, job title, role, position, titulo, puesto, cargo]
 
 trust:
   exposure_penalty: 10        # in-run: the run read instruction-like untrusted text

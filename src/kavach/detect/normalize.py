@@ -78,12 +78,18 @@ def clean(text: str) -> str:
     return unicodedata.normalize("NFKC", text).translate(_ZERO_WIDTH).translate(_CONFUSABLES)
 
 
+def _strip_marks(text: str) -> str:
+    """Drop combining accents so 'título' and 'titulo' compare equal (and split into the same words)."""
+    nfkd = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+
+
 @lru_cache(maxsize=8192)
 def fold(text: str) -> str:
-    """NFKC, strip zero-width characters, map look-alike letters, lowercase, collapse whitespace."""
+    """NFKC, strip zero-width characters and accents, map look-alike letters, lowercase, collapse whitespace."""
     if not text:
         return ""
-    text = unicodedata.normalize("NFKC", text).translate(_ZERO_WIDTH).translate(_CONFUSABLES)
+    text = _strip_marks(unicodedata.normalize("NFKC", text).translate(_ZERO_WIDTH).translate(_CONFUSABLES))
     return _WS.sub(" ", text).strip().lower()
 
 

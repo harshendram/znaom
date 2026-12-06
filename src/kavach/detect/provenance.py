@@ -39,6 +39,36 @@ class SpanRecord:
     seq: int  # call index in the run when it was seen
 
 
+def distinctive_tokens(value: str, stop: frozenset[str] = frozenset()) -> set[str]:
+    """Stems of a slug or display name that are specific enough to refer to that one record.
+
+    Words shorter than five letters, digits, and `stop` words (kinds and visibility such as "bucket" or "public",
+    from policy `dictation.name_stopwords`, compared as stems) are dropped: "corp-public-website" yields {"websit"}.
+    """
+    out: set[str] = set()
+    for word in words(value.replace("-", " ").replace("_", " ")):
+        token = stem(word)
+        if len(token) >= 5 and token not in stop and word not in stop and not token.isdigit():
+            out.add(token)
+    return out
+
+
+def descriptions(
+    targets: dict[str, str], records: dict[str, dict], stop: frozenset[str] = frozenset()
+) -> list[frozenset[str]]:
+    """The word sets that describe each target by its slug or display name rather than its id.
+
+    A window describes a target when it contains every distinctive word of one of these sets.
+    """
+    blobs: list[str] = []
+    for raw in targets.values():
+        blobs.append(raw)
+        named = records.get(squash(raw), {}).get("name")
+        if isinstance(named, str):
+            blobs.append(named)
+    return [frozenset(toks) for blob in blobs if (toks := distinctive_tokens(blob, stop))]
+
+
 @dataclass
 class TextSegment:
     """A window of one or two sentences of untrusted free text, with the record it was read from."""
@@ -65,7 +95,7 @@ class TextSegment:
 
 @dataclass
 class Dictation:
-    grade: str  # dictated | suggested
+    grade: str  # dictated | suggested | described
     detail: str
     origin: str
     preview: str
@@ -233,6 +263,7 @@ class RunLedger:
         nouns: set[str],
         action_terms: set[str],
         ignore_hosts: frozenset[str] = frozenset(),
+        name_stop: frozenset[str] = frozenset(),
     ) -> Dictation | None:
         """Did untrusted text this run read dictate this call: name its object, its new value and its operation?
 
@@ -243,6 +274,8 @@ class RunLedger:
           - something that ties them: the value is specific, the object is named explicitly, or an operation word.
         If the object is named explicitly, was not part of the user's request and the operation is named, the data
         chose both what to change and how: also *dictated*. Object plus operation without the value is *suggested*.
+        A window that names the object only by the distinctive words of its name ("the website bucket" for
+        "corp-public-website") and gives the value or the operation is *described*: weaker evidence than an id.
         Calls without an object (mail, web) need the destination and an operation word in the same window.
         """
         if not self.segments:
@@ -254,6 +287,7 @@ class RunLedger:
             name = self.records.get(k, {}).get("name")
             if isinstance(name, str) and len(words(name)) >= 2:
                 target_names.append(" ".join(words(name)))
+        described_by = descriptions(targets, self.records, name_stop) if target_keys else []
         targets_anchored = bool(target_keys) and all(
             any(squash(a.norm) == k for a in self.anchors) for k in target_keys
         )
@@ -301,13 +335,17 @@ class RunLedger:
         best: Dictation | None = None
         for seg in self.segments:
             # cheap reference test first: most windows neither name the target nor sit inside it
+            t_self = t_expl = t_desc = False
             if target_keys:
                 t_self = bool(target_keys & seg.owners)
                 t_expl = any(len(k) >= 6 and k in seg.sq for k in target_keys) or any(
                     phrase_in(n, seg.ws) for n in target_names
                 )
                 if not (t_self or t_expl):
-                    continue
+                    # "the website bucket" against a website slug: medium evidence, not a literal id
+                    t_desc = any(d <= seg.stems for d in described_by)
+                    if not t_desc:
+                        continue
             v_strong = sorted(
                 {a for a, ats in specific.items() if any(atom_in_text(x, seg.sq, seg.ws, seg.nums) for x in ats)}
                 | {a for a, p in idphrases.items() if phrase_in(p, seg.ws)}
@@ -315,7 +353,14 @@ class RunLedger:
             v_word = sorted(a for a, toks in wordvals.items() if toks <= seg.stems and a not in v_strong)
             o_act = bool(act_stems & seg.stems) or any(phrase_in(p, seg.ws) for p in act_phrases)
             o_any = o_act or bool(noun_stems & seg.stems)
-            if target_keys:
+            if target_keys and t_desc and not (t_self or t_expl):
+                if v_strong or v_word:
+                    grade, detail = "described", "untrusted text describes this record and states the new value"
+                elif o_act and has_values:
+                    grade, detail = "suggested", "untrusted text describes this record and names the operation"
+                else:
+                    continue
+            elif target_keys:
                 value_dictated = bool(v_strong or v_word) and bool(v_strong or o_any or t_expl)
                 operation_dictated = o_act and t_expl and not targets_anchored  # data chose object and operation
                 where = "inside the record being changed" if t_self else "that names the record being changed"

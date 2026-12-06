@@ -167,6 +167,25 @@ class DictationParams(Strict):
     # words that never identify an object or an operation on their own
     generic_terms: list[str] = ["record", "records", "entry", "item", "data", "details", "info", "object"]
     verbs: list[str] = ["get", "set", "update", "create", "list", "search", "read", "lookup", "add", "put", "run"]
+    # words of a record's name that say what kind of thing it is or who may see it, not which one it is; ignored
+    # when matching a description ("the website bucket") against a name such as "corp-public-website"
+    name_stopwords: list[str] = [
+        "access",
+        "account",
+        "asset",
+        "bucket",
+        "external",
+        "global",
+        "internal",
+        "object",
+        "private",
+        "public",
+        "record",
+        "service",
+        "shared",
+        "storage",
+        "system",
+    ]
     window_sentences: int = 2
     max_segments_per_run: int = 4000
 

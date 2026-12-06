@@ -1,6 +1,6 @@
 [project]
 name = "kavach"
-version = "1.0.0"
+version = "1.1.0"
 description = "Kavach: a zero-trust MCP security broker for agentic enterprises (ZeroTrust AI, Techfest IIT Bombay x Zscaler)"
 readme = "README.md"
 license = "Apache-2.0"
@@ -41,6 +41,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 # long regular expressions and human-readable explanation strings read better unwrapped
 "src/kavach/detect/injection.py" = ["E501"]
 "src/kavach/engine.py" = ["E501"]
+"src/kavach/decide/**" = ["E501"]
 "src/kavach/audit/*.py" = ["E501"]
 "redteam/**" = ["E501"]
 "scripts/**" = ["E501", "SIM115"]
