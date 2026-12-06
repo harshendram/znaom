@@ -7,14 +7,14 @@ dist/
 build/
 *.egg-info/
 # local runtime artefacts (never commit credentials, logs or keys)
-.sentinel/
-runs/
-audit/
+/.sentinel/
+/runs/
+/audit/
 *.jsonl
 *.jsonl.head
 *.jsonl.pub
 *.pem
 *.key
 .env
-.sandbox/
-out/
+/.sandbox/
+/out/
