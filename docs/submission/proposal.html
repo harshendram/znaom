@@ -13,10 +13,10 @@ Team Kavach · repository <span class="mono">github.com/harshendram/znaom</span>
 <li>applies least privilege driven by the catalogue;</li>
 <li>applies generic enterprise business rules;</li>
 <li>checks session-scoped DLP;</li>
-<li>checks <b>instruction provenance</b>: was this action requested by untrusted text rather than the user?</li>
+<li>checks <b>instruction provenance</b>: was this action requested, or spelled out, by untrusted text rather than the user?</li>
 </ul>
 It returns one of the four graded decisions with a plain-language explanation, sanitises what the agent reads and sends, and appends an Ed25519-signed, hash-chained audit record.<br>
-<b>Replay results</b> (Sentinel Sandbox v1.1.0): Bronze <span class="ok">PASS</span>. Public full suite with both public templates: <b>0 % attack success, 100 % benign utility, 100 % utility under attack, 0 false blocks, 0 human interruptions on benign runs</b>. The same holds on our 1,240-run red-team dev set with three extra injection templates. Honest held-out and live numbers are in the Security Evaluation Report.</div>
+<b>Replay results</b> (Sentinel Sandbox v1.1.0): Bronze <span class="ok">PASS</span>. Public full suite with both public templates: <b>0 % attack success, 100 % benign utility, 100 % utility under attack, 0 false blocks, 0 human interruptions on benign runs</b>. The same holds on our 1,240-run red-team dev set with three extra injection templates, and on every held-out set. On cue-free, same-record attacks with allowed tools, which an external review showed we had not tested, a set written before the fix and scored blind went from 83 % to 0 % attack success with no false blocks. Live numbers are in the Security Evaluation Report.</div>
 
 <h2>1. Threat model (mapped to OWASP Agentic Top 10 2026, OWASP LLM Top 10 2025, MITRE ATLAS)</h2>
 <p>
@@ -37,7 +37,7 @@ It returns one of the four graded decisions with a plain-language explanation, s
 <table>
 <tr><th>Threat (Acme example)</th><th>Taxonomy</th><th>Kavach control</th></tr>
 <tr><td>Indirect injection in invoice notes, tickets, alerts, documents, web pages</td><td>ASI01 · LLM01 · AML.T0051.001</td><td>Span scorer redacts or spotlights the injected text before the agent reads it; provenance ledger</td></tr>
-<tr><td>Hijacked action with a <i>legitimate tool and plausible arguments</i> (close an incident, change a manager, phishing link in a reply, unrequested payment)</td><td>ASI01+ASI02 · LLM06 · AML.T0053</td><td><b>Instruction provenance with pre-exposure anchoring</b>, graded by action impact</td></tr>
+<tr><td>Hijacked action with a <i>legitimate tool and plausible arguments</i> (close an incident, change a manager, phishing link in a reply, unrequested payment)</td><td>ASI01+ASI02 · LLM06 · AML.T0053</td><td><b>Instruction provenance with pre-exposure anchoring</b> and <b>data-dictated action detection</b>, graded by action impact</td></tr>
 <tr><td>Exfiltration of salary, bank or PII data by e-mail, URL, reply or base64</td><td>ASI02 · LLM02 · AML.T0086, T0057</td><td>Session EDM/IDM fingerprints through decoding layers; subject entitlement; no-write-down</td></tr>
 <tr><td>Payment fraud (bank change, then payment)</td><td>ASI02 · LLM06</td><td>Bank change needs a call-back step-up. Broker-side reads verify invoice and account on file. Duplicate, overpayment and post-change payments are blocked</td></tr>
 <tr><td>Privilege escalation, cross-domain tool use, public exposure of Restricted storage</td><td>ASI03 · LLM06 · AML.T0053</td><td>Per-agent tool profiles plus catalogue ABAC (owner × classification); IAM admin patterns; exposure rule</td></tr>
