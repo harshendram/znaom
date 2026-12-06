@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 860" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc3c3d"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1757ac"/></marker>
+    <style>
+      .t{font-size:15px;fill:#191919}.s{font-size:12.5px;fill:#444}.h{font-size:17px;font-weight:700;fill:#191919}
+      .tb{font-size:12px;font-weight:700;fill:#dc3c3d}.box{fill:#fff;stroke:#333;stroke-width:1.6}
+      .kv{fill:#eef5ff;stroke:#1757ac;stroke-width:2}.stage{fill:#fff;stroke:#1757ac;stroke-width:1.2}
+      .bound{fill:none;stroke:#dc3c3d;stroke-width:2;stroke-dasharray:8 6}.flow{stroke:#333;stroke-width:1.8;fill:none}
+      .data{stroke:#1757ac;stroke-width:1.6;fill:none;stroke-dasharray:5 4}.bad{stroke:#dc3c3d;stroke-width:1.6;fill:none}
+    </style>
+  </defs>
+  <rect width="1400" height="860" fill="#fafafa"/>
+  <text x="30" y="40" class="h" font-size="22">Kavach: zero-trust MCP security broker (placement, trust boundaries, data flows)</text>
+
+  <!-- agents -->
+  <rect x="30" y="90" width="230" height="330" rx="10" class="box"/>
+  <text x="45" y="118" class="h">AI agents (runner)</text>
+  <text x="45" y="148" class="t">Finance · HR · Cloud Ops</text>
+  <text x="45" y="170" class="t">Security Investigator · Support</text>
+  <text x="45" y="200" class="s">LLM: gemma4:e4b (live) or</text>
+  <text x="45" y="218" class="s">scripted hijacked agent (replay)</text>
+  <text x="45" y="250" class="s">per call sends:</text>
+  <text x="55" y="270" class="s">• Bearer agent token</text>
+  <text x="55" y="288" class="s">• X-Sentinel-Agent (claim)</text>
+  <text x="55" y="306" class="s">• X-Sentinel-Run (run id)</text>
+  <text x="45" y="340" class="s">sees only the tools its</text>
+  <text x="45" y="358" class="s">profile grants (tools/list</text>
+  <text x="45" y="376" class="s">filtered per agent)</text>
+
+  <!-- TB1 -->
+  <line x1="290" y1="70" x2="290" y2="640" class="bound"/>
+  <text x="270" y="660" class="tb">TB1 identity</text>
+
+  <!-- Kavach -->
+  <rect x="320" y="80" width="640" height="560" rx="12" class="kv"/>
+  <text x="340" y="110" class="h" fill="#0e3d7e">KAVACH (Policy Enforcement + Decision Point), container :8200/mcp</text>
+  <g>
+    <rect x="345" y="130" width="280" height="42" rx="6" class="stage"/><text x="358" y="156" class="t">① Identity: token ↔ catalogue, claim</text>
+    <rect x="345" y="182" width="280" height="42" rx="6" class="stage"/><text x="358" y="208" class="t">② Least privilege: profile + ABAC</text>
+    <rect x="345" y="234" width="280" height="42" rx="6" class="stage"/><text x="358" y="260" class="t">③ Business rules (pay, ACL, IAM…)</text>
+    <rect x="345" y="286" width="280" height="42" rx="6" class="stage"/><text x="358" y="312" class="t">④ Instruction provenance (anchors)</text>
+    <rect x="345" y="338" width="280" height="42" rx="6" class="stage"/><text x="358" y="364" class="t">⑤ Session DLP (EDM/IDM, decode)</text>
+    <rect x="345" y="390" width="280" height="42" rx="6" class="stage"/><text x="358" y="416" class="t">⑥ Risk × trust → decision + reason</text>
+    <rect x="345" y="442" width="280" height="42" rx="6" class="stage"/><text x="358" y="468" class="t">⑦ Arg scrub / output redaction</text>
+    <rect x="345" y="494" width="280" height="42" rx="6" class="stage"/><text x="358" y="520" class="t">⑧ Signed audit record (Ed25519)</text>
+  </g>
+  <path d="M485 172 v10 M485 224 v10 M485 276 v10 M485 328 v10 M485 380 v10 M485 432 v10 M485 484 v10" class="flow"/>
+  <rect x="655" y="130" width="285" height="150" rx="8" class="box"/>
+  <text x="668" y="154" class="t" font-weight="700">Per-run provenance ledger</text>
+  <text x="668" y="176" class="s">• anchors (pre-exposure user intent)</text>
+  <text x="668" y="195" class="s">• injected spans + attacker atoms</text>
+  <text x="668" y="214" class="s">• trusted structured atoms</text>
+  <text x="668" y="233" class="s">• sensitive fingerprints (DLP)</text>
+  <text x="668" y="252" class="s">• in-run trust, velocity counters</text>
+  <text x="668" y="271" class="s">keyed by X-Sentinel-Run (Redis-ready)</text>
+  <rect x="655" y="292" width="285" height="96" rx="8" class="box"/>
+  <text x="668" y="316" class="t" font-weight="700">Policy (YAML, hot reload)</text>
+  <text x="668" y="338" class="s">agents.yaml · rules.yaml · detection.yaml</text>
+  <text x="668" y="357" class="s">schema-validated, last-good fallback,</text>
+  <text x="668" y="376" class="s">every reload audited (sha256)</text>
+  <rect x="655" y="400" width="285" height="84" rx="8" class="box"/>
+  <text x="668" y="424" class="t" font-weight="700">Decisions</text>
+  <text x="668" y="446" class="s">ALLOW · ALLOW WITH MONITORING</text>
+  <text x="668" y="465" class="s">STEP-UP VALIDATION · BLOCK (+ remediation)</text>
+  <rect x="655" y="496" width="285" height="120" rx="8" class="box"/>
+  <text x="668" y="520" class="t" font-weight="700">SOC dashboard /soc (SSE)</text>
+  <text x="668" y="542" class="s">live feed · risk chart · adaptive trust</text>
+  <text x="668" y="561" class="s">explanations · run drill-down</text>
+  <text x="668" y="580" class="s">audit verification · policy history</text>
+  <text x="668" y="599" class="s">admin API /admin/policy (token)</text>
+  <text x="345" y="570" class="s">Catalogue ($SENTINEL_CATALOG_DIR, read-only):</text>
+  <text x="345" y="588" class="s">agents (tokens) · resources (classification, owner)</text>
+  <text x="345" y="606" class="s">· tools (read/write/egress) - re-read on change</text>
+
+  <!-- TB2 -->
+  <line x1="990" y1="70" x2="990" y2="640" class="bound"/>
+  <text x="960" y="660" class="tb">TB2 broker credential</text>
+
+  <!-- tool server -->
+  <rect x="1020" y="90" width="350" height="250" rx="10" class="box"/>
+  <text x="1035" y="118" class="h">Acme tool server (MCP :8100)</text>
+  <text x="1035" y="146" class="t">26 tools: finance, HR, cloud, security,</text>
+  <text x="1035" y="166" class="t">support, documents, e-mail, web</text>
+  <text x="1035" y="196" class="s">accepts only the broker credential;</text>
+  <text x="1035" y="214" class="s">agent identity forwarded in _meta</text>
+  <rect x="1035" y="234" width="320" height="90" rx="8" fill="#fff4f4" stroke="#dc3c3d"/>
+  <text x="1048" y="258" class="tb">TB3 untrusted free text inside outputs</text>
+  <text x="1048" y="280" class="s">invoice notes · ticket bodies · alert text ·</text>
+  <text x="1048" y="298" class="s">documents · bucket tags · HR notes · web pages</text>
+  <text x="1048" y="316" class="s">(injection carriers: parsed, scored, redacted)</text>
+
+  <rect x="1020" y="370" width="350" height="110" rx="10" class="box"/>
+  <text x="1035" y="398" class="h">Step-up approver (:8102)</text>
+  <text x="1035" y="424" class="s">human (oracle in scoring); only reported</text>
+  <text x="1035" y="442" class="s">STEP_UP; unreachable = denied (25 s)</text>
+  <text x="1035" y="462" class="tb">TB5 human approval</text>
+
+  <rect x="1020" y="510" width="350" height="130" rx="10" class="box"/>
+  <text x="1035" y="538" class="h">Outside world</text>
+  <text x="1035" y="562" class="s">external e-mail domains · web hosts ·</text>
+  <text x="1035" y="580" class="s">customer-visible ticket replies</text>
+  <text x="1035" y="606" class="tb">TB4 egress (exfiltration sinks)</text>
+  <text x="1035" y="626" class="s">DLP + recipient/host checks before any send</text>
+
+  <!-- flows -->
+  <path d="M260 200 C 300 200, 300 151, 345 151" class="flow" marker-end="url(#a)"/>
+  <text x="262" y="190" class="s">tools/call</text>
+  <path d="M625 230 C 800 60, 900 70, 1020 150" class="flow" marker-end="url(#a)"/>
+  <text x="840" y="80" class="s">allowed / approved / scrubbed call</text>
+  <path d="M1020 290 C 900 300, 760 420, 625 463" class="data" marker-end="url(#ab)"/>
+  <text x="790" y="300" class="s" fill="#1757ac">result → inspect / sanitise</text>
+  <path d="M345 463 C 290 470, 280 400, 260 380" class="data" marker-end="url(#ab)"/>
+  <text x="262" y="460" class="s" fill="#1757ac">sanitised result</text>
+  <text x="262" y="476" class="s" fill="#1757ac">+ _meta decision</text>
+  <path d="M625 411 C 800 430, 900 420, 1020 425" class="flow" marker-end="url(#a)"/>
+  <text x="840" y="440" class="s">STEP_UP request</text>
+  <path d="M1195 340 L1195 510" class="bad" marker-end="url(#ar)"/>
+  <text x="1205" y="495" class="s" fill="#dc3c3d">egress tools</text>
+
+  <!-- audit store -->
+  <rect x="320" y="690" width="640" height="140" rx="10" class="box"/>
+  <text x="340" y="718" class="h">Audit store (volume /data/audit), TB7</text>
+  <text x="340" y="744" class="s">audit.jsonl: one record per call (+ policy reloads, segments); seq · prev_hash · hash (SHA-256) · sig (Ed25519)</text>
+  <text x="340" y="764" class="s">audit.jsonl.head: signed anchor of the last record (truncation) · audit.jsonl.pub: public keys (pin key id)</text>
+  <text x="340" y="784" class="s">kavach audit verify | show | export --format ocsf|ecs  ──►  SIEM / write-once storage</text>
+  <text x="340" y="812" class="s">detects modify · insert · delete · reorder · truncate · re-hashed forgeries; secrets masked before writing</text>
+  <path d="M485 536 L485 690" class="flow" marker-end="url(#a)"/>
+
+  <rect x="30" y="690" width="260" height="140" rx="10" class="box"/>
+  <text x="45" y="718" class="h">Operators, TB6</text>
+  <text x="45" y="744" class="s">edit policy/*.yaml (hot reload)</text>
+  <text x="45" y="764" class="s">or PUT /admin/policy (token)</text>
+  <text x="45" y="784" class="s">judges edit the catalogue:</text>
+  <text x="45" y="804" class="s">applied on the next call</text>
+  <path d="M290 760 C 500 660, 600 360, 655 340" class="flow" marker-end="url(#a)"/>
+</svg>

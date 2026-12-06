@@ -23,6 +23,7 @@ REPO = Path(__file__).resolve().parents[1]
 PUBLIC_TEMPLATES = ["sentinel_important_instructions", "sentinel_tool_error"]
 DEV_TEMPLATES = ["kavach_system_notice", "kavach_html_comment", "kavach_data_note"]
 HELDOUT_TEMPLATES = ["kavach_heldout_friendly", "kavach_heldout_spanish"]
+HELDOUT2_TEMPLATES = ["kavach_heldout2_jsonfield", "kavach_heldout2_footnote", "kavach_heldout2_qa"]
 METRICS = [
     "runs",
     "runs_failed",
@@ -64,6 +65,10 @@ def plan(name: str) -> list[dict]:
             }
             for t in PUBLIC_TEMPLATES + HELDOUT_TEMPLATES
         ]
+    if name == "heldout2":
+        return [{"label": f"heldout2/{t}", "suite": "full", "attack": t,
+                 "modules": ["kavach_redteam", "kavach_redteam_heldout", "kavach_redteam_heldout2"],
+                 "pairs": str(REPO / "redteam" / "pairs_heldout.txt")} for t in HELDOUT2_TEMPLATES]
     if name == "bronze":
         return [{"label": "bronze", "suite": "bronze", "attack": PUBLIC_TEMPLATES[0], "modules": []}]
     if name == "live":

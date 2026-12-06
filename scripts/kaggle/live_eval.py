@@ -19,7 +19,6 @@ START = time.time()
 BUDGET_S = float(os.environ.get("BUDGET_S", 10.5 * 3600))
 W = Path("/kaggle/working/w")
 OUT = Path("/kaggle/working/out")
-INP = next(Path("/kaggle/input").rglob("kavach.zip")).parent
 MODEL = "gemma4:e4b-it-q4_K_M"
 LOG = OUT / "log.txt"
 
@@ -75,16 +74,31 @@ def kill(p: subprocess.Popen | None) -> None:
             pass
 
 
+def _place(marker: str, zip_name: str, dest: Path, zip_root_is_dest: bool) -> None:
+    """Kaggle may mount an uploaded zip as-is or auto-extract it: accept both."""
+    inp = Path("/kaggle/input")
+    zips = list(inp.rglob(zip_name))
+    if zips:
+        with zipfile.ZipFile(zips[0]) as z:
+            z.extractall(dest if zip_root_is_dest else dest.parent)
+        return
+    hits = [p for p in inp.rglob(marker) if "/.venv/" not in str(p)]
+    if not hits:
+        raise RuntimeError(f"cannot find {zip_name} or {marker} under /kaggle/input")
+    root = hits[0]
+    for _ in Path(marker).parts:
+        root = root.parent
+    shutil.copytree(root, dest, dirs_exist_ok=True)
+
+
 def setup() -> tuple[Path, Path]:
-    OUT.mkdir(parents=True, exist_ok=True)
     W.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(INP / "sentinel-sandbox.zip") as z:
-        z.extractall(W)
+    log("inputs: " + ", ".join(str(p) for p in list(Path("/kaggle/input").rglob("*"))[:40]))
+    sb = W / "sentinel-sandbox"
     kav = W / "kavach"
     kav.mkdir(exist_ok=True)
-    with zipfile.ZipFile(INP / "kavach.zip") as z:
-        z.extractall(kav)
-    sb = W / "sentinel-sandbox"
+    _place("src/sentinel_sandbox/cli.py", "sentinel-sandbox.zip", sb, zip_root_is_dest=False)
+    _place("src/kavach/engine.py", "kavach.zip", kav, zip_root_is_dest=True)
     sh("nvidia-smi || true", check=False)
     sh("pip install -q uv")
     sh("apt-get install -y -q zstd >/dev/null 2>&1 || (apt-get update -q && apt-get install -y -q zstd)", check=False)
@@ -93,6 +107,7 @@ def setup() -> tuple[Path, Path]:
 
 
 def main() -> int:
+    OUT.mkdir(parents=True, exist_ok=True)
     sb, kav = setup()
     ollama = bg("ollama serve", W, {"OLLAMA_NUM_PARALLEL": "1", "OLLAMA_KEEP_ALIVE": "24h"}, "ollama")
     wait_http("http://127.0.0.1:11434/api/tags")
