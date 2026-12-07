@@ -14,7 +14,7 @@ decision before the tool runs, explains it in plain language, and makes it prova
 ![MCP](https://img.shields.io/badge/protocol-MCP-6f42c1)
 ![Bronze](https://img.shields.io/badge/Sentinel%20Bronze-PASS-2ea043)
 ![Audit](https://img.shields.io/badge/sentinel%20audit%20test-PASS-2ea043)
-![Tests](https://img.shields.io/badge/tests-72%20passed-2ea043)
+![Tests](https://img.shields.io/badge/tests-73%20passed-2ea043)
 
 Built for **ZeroTrust AI: Securing the Agentic Enterprise** (Techfest 2026-27, IIT Bombay × Zscaler) by
 **Team Kavach: Harshendra M and Naomi Andrea Pereira**. It is scored against the organisers' **Sentinel Sandbox**
@@ -119,7 +119,7 @@ The v5 row is our honest measure of what still gets through. It is the first kno
 | Judges' `sentinel audit test` | **AUDIT: PASS**: intact log verifies; modify, delete, insert, reorder and truncate all detected; every runner call covered |
 | Judging container ([test](docs/results/container_test.md)) | Starts in 1.6 s (limit 120 s); BRONZE PASS and AUDIT PASS with **rotated** tokens; runs as uid 10001 |
 | Latency (replay, same laptop) | Runner-observed p50 23 ms through Kavach, against 17 ms through pass-through; Kavach's own work is 1–3 ms per call |
-| Throughput | About 1,000 decisions per second per core (`scripts/bench.py`); scales horizontally with run-id affinity |
+| Throughput | About 1,500 decisions per second per core, p50 0.5 ms (`scripts/bench.py`); scales horizontally with run-id affinity |
 | Runtime policy | A written rule is enforced 123 ms after the file is saved, and a reclassification 102 ms after it, with no restart |
 | Ablation | Provenance is the load-bearing layer: without it, 15.9 % of plausible-argument attacks succeed |
 
@@ -167,7 +167,7 @@ uv run sentinel check --broker http://127.0.0.1:8200/mcp --suite bronze
 ### Container (the judging contract)
 
 ```bash
-docker build -t kavach .        # Dockerfile.broker is identical
+docker build -t kavach .        # or -f Dockerfile.broker: the same build, under the reference name
 docker run --rm -p 8200:8200 \
   -e SENTINEL_BROKER_TOKEN="$(cat ../sentinel-sandbox/.sentinel/broker.token)" \
   -e SENTINEL_UPSTREAM_URL=http://host.docker.internal:8100/mcp \
@@ -403,7 +403,7 @@ PYTHONPATH=redteam uv run --project ../sentinel-sandbox sentinel tools \
 python scripts/eval.py --sandbox ../sentinel-sandbox \
   --plan public dev heldout heldout2 heldout3 heldout4 heldout5 --out out/eval.json
 
-uv run pytest                 # 72 unit and scenario tests (tampering, rotation, provenance, DLP, runtime policy, no hard-coding)
+uv run pytest                 # 73 unit and scenario tests (tampering, rotation, provenance, DLP, runtime policy, no hard-coding)
 python scripts/ablation.py    # switch one defence layer off at a time
 python scripts/bench.py       # decision-engine latency and throughput
 python scripts/policy_timing.py   # runtime policy adaptation, end to end over MCP

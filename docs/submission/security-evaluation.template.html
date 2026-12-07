@@ -67,7 +67,7 @@ Sentinel Sandbox v1.1.0 (zip SHA-256 e299ba12…) · commit <span class="mono">@
 <tr><th>Measurement (same Windows laptop, replay, run back to back)</th><th class="n">p50 (ms)</th><th class="n">p99 (ms)</th></tr>
 <tr><td>Pass-through broker, runner-observed, public full suite (435 calls)</td><td class="n">17.2</td><td class="n">38</td></tr>
 <tr><td>Kavach, runner-observed, same suite (incl. enrichment reads before payments)</td><td class="n">23.2</td><td class="n">78</td></tr>
-<tr><td>Kavach decision engine alone, decide + inspect on a realistic mix (<span class="mono">scripts/bench.py</span>)</td><td class="n">0.83</td><td class="n">1.86</td></tr>
+<tr><td>Kavach decision engine alone, decide + inspect on a realistic mix (<span class="mono">scripts/bench.py</span>, release code)</td><td class="n">0.51</td><td class="n">0.92</td></tr>
 <tr><td>Signed audit append (SHA-256 chain + Ed25519 + atomic head anchor)</td><td class="n">1.2</td><td class="n">2.8</td></tr>
 <tr><td>Runs with step-ups (tool-error template): the approver's round-trip dominates</td><td class="n">16-33</td><td class="n">500-1,500</td></tr>
 </table>
@@ -75,7 +75,7 @@ Sentinel Sandbox v1.1.0 (zip SHA-256 e299ba12…) · commit <span class="mono">@
 <ul>
 <li>Kavach adds about 6 ms at the median. About 2-3 ms is its own work: detection, sentence-window provenance, the decision and the signed audit record. The rest is per-call overhead of the pure-Python MCP stack and Windows file I/O (atomic head rename).</li>
 <li>Payments add two broker-side lookups (invoice and vendor on file) on purpose: they are what makes beneficiary checks exact.</li>
-<li>The engine sustains about 1,060 decisions/s per core, so 1,000 calls/s needs one core of decision work. Throughput scales horizontally with run-id affinity (docs/design.md §7). The data-dictated check costs under 1 ms per write: it first skips sentence windows that neither name the target nor lie inside it.</li>
+<li>The engine sustains about 1,500 decisions/s per core (1,761 in the recorded run), so 1,000 calls/s needs less than one core of decision work. Throughput scales horizontally with run-id affinity (docs/design.md §7). The data-dictated check costs under 1 ms per write: it first skips sentence windows that neither name the target nor lie inside it.</li>
 <li>The p99 tail in attacked runs is the step-up approver's own simulation time. Kavach never requests a step-up on a benign run in any suite above.</li>
 </ul>
 

@@ -1,0 +1,3 @@
+# scripts/bench.py on the release code (8f7e18b), Windows laptop, one core, 2026-12-07T07:08Z
+4000 calls in 2.27s -> 1761 decisions/s on one core
+per-call engine time: p50 0.51 ms, p99 0.92 ms

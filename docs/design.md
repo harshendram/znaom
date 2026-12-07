@@ -302,8 +302,9 @@ Example (CloudOps making the HR export bucket public):
 
 ## 7. Performance and scale
 
-* **Latency:** the decision path is pure Python on in-memory state. `scripts/bench.py` measures about 0.9-1.2 ms per
-  call (p50) and 740-930 decisions/s on one core (decide + inspect on a realistic mix). Step-up calls add the
+* **Latency:** the decision path is pure Python on in-memory state. `scripts/bench.py` measures about 0.5 ms per
+  call (p50) and about 1,500 decisions/s on one core on the release code (decide + inspect on a realistic mix;
+  `docs/results/latency/bench_release.txt`; earlier versions and busier machines measured 740-1,060). Step-up calls add the
   approver's time.
 * **Horizontal scaling:**
   * the per-run ledger is the only mutable state;
