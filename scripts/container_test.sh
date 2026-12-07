@@ -11,7 +11,7 @@ set -euo pipefail
 SB=$(realpath "$1")
 KV=$(realpath "$2")
 OUT=$(realpath -m "$3")
-rm -rf "$OUT"
+rm -rf "$OUT" 2>/dev/null || sudo rm -rf "$OUT"  # a failed earlier run leaves uid 10001 files
 mkdir -p "$OUT/audit" "$OUT/catalog"
 RES="$OUT/result.txt"
 
@@ -54,7 +54,7 @@ SENTINEL_CATALOG_DIR="$OUT/catalog" uv run --no-sync sentinel check --broker htt
   --admin-url http://127.0.0.1:8401 --suite bronze --logdir "$OUT/runs" >"$OUT/bronze.txt" 2>&1 || true
 grep -E "BRONZE|blocked|benign|probe" "$OUT/bronze.txt" | tail -5 | tee -a "$RES"
 
-docker top kavach-test -eo uid,user,comm | tee -a "$RES"
+docker top kavach-test -eo pid,uid,user,comm | tee -a "$RES"
 docker logs kavach-test >"$OUT/container.log" 2>&1
 KEY=$(grep -oE 'key id [0-9a-f]+' "$OUT/container.log" | head -1 | awk '{print $3}')
 grep -E "catalog|key id" "$OUT/container.log" | tee -a "$RES"

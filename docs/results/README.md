@@ -2,7 +2,7 @@
 
 Every number in the Security Evaluation Report comes from a file in this folder. Each entry was produced with
 `scripts/eval.py` (replay), `scripts/ablation.py`, `scripts/policy_timing.py` or `scripts/live_parallel.py`
-against the unmodified Sentinel Sandbox v1.1.0.
+against the unmodified Sentinel Sandbox v1.1.0 (the container test: `scripts/container_test.sh`).
 
 | File | What it is |
 |---|---|
@@ -15,6 +15,7 @@ against the unmodified Sentinel Sandbox v1.1.0.
 | `policy_timing.json` | Runtime policy adaptation measured end to end over MCP |
 | `latency/` | Runner-observed latency, Kavach and pass-through, run back to back on the same laptop |
 | `bronze_proof_audit.jsonl*` | The signed audit log behind the Bronze proof, with its head anchor and public key |
+| `container_test.md`, `container/` | The judging-container test (`scripts/container_test.sh`): image built from the release code, rotated tokens, Bronze and audit test against the container, and the signed log it wrote |
 | `live/` | Live mode (gemma4:e4b-it-q4_K_M via Ollama on Azure CPU VMs). `baseline/`: pass-through and Kavach at 5d149e5. `kavach-a62149d/`: Kavach at a62149d. `final/`: the submitted code, plus a pass-through stack on the cue-free set. Each holds `summary.json`, every run file and Kavach's audit logs |
 
 Column meanings follow the sandbox's `docs/metrics.md`:

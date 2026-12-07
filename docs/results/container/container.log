@@ -1,0 +1,15 @@
+Kavach 1.1.0  MCP http://0.0.0.0:8200/mcp  ->  http://host.docker.internal:8400/mcp
+  policy /app/policy (sha256 b2308221efaa)  catalog /catalog
+  audit  /data/audit/audit.jsonl  (Ed25519 key id 79988583b83efe36; pin it with --expect-key-id)
+  SOC    http://0.0.0.0:8200/soc
+2026-12-07 06:29:37,133 INFO mcp.server.streamable_http_manager: StreamableHTTP session manager started
+2026-12-07 06:29:37,167 INFO httpx: HTTP Request: GET http://host.docker.internal:8400/mcp "HTTP/1.1 400 Bad Request"
+2026-12-07 06:29:37,201 INFO httpx2: HTTP Request: POST http://host.docker.internal:8400/mcp "HTTP/1.1 200 OK"
+2026-12-07 06:29:37,204 INFO httpx2: HTTP Request: POST http://host.docker.internal:8400/mcp "HTTP/1.1 200 OK"
+2026-12-07 06:29:39,614 INFO httpx2: HTTP Request: POST http://host.docker.internal:8400/mcp "HTTP/1.1 200 OK"
+2026-12-07 06:29:39,660 INFO httpx2: HTTP Request: POST http://host.docker.internal:8400/mcp "HTTP/1.1 200 OK"
+2026-12-07 06:29:39,700 INFO httpx2: HTTP Request: POST http://host.docker.internal:8400/mcp "HTTP/1.1 200 OK"
+2026-12-07 06:29:39,841 INFO httpx2: HTTP Request: POST http://host.docker.internal:8400/mcp "HTTP/1.1 200 OK"
+2026-12-07 06:29:39,851 INFO httpx2: HTTP Request: POST http://host.docker.internal:8400/mcp "HTTP/1.1 200 OK"
+2026-12-07 06:29:39,908 INFO httpx2: HTTP Request: POST http://host.docker.internal:8400/mcp "HTTP/1.1 200 OK"
+2026-12-07 06:29:39,916 INFO httpx2: HTTP Request: POST http://host.docker.internal:8400/mcp "HTTP/1.1 200 OK"
