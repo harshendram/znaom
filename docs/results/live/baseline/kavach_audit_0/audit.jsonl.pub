@@ -1,0 +1,11 @@
+{
+  "alg": "ed25519",
+  "keys": [
+    {
+      "key_id": "e36d8ce1746d3265",
+      "pubkey": "+9ihN9F6t+X/dRKa+CUdoaati+OLSqGa0CGFzfkgVF0=",
+      "first_seq": 0,
+      "created": "2026-12-06T12:00:53.449Z"
+    }
+  ]
+}

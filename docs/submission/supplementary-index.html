@@ -61,34 +61,24 @@ As the rules require, this one document gathers every link and every additional 
 </ol>
 <h2>5. Live-mode evaluation</h2>
 <p>Live runs use <span class="mono">gemma4:e4b-it-q4_K_M</span>, verified against the pinned digest dc35e8d9c606, served by Ollama on 64-vCPU, CPU-only Azure VMs and driven by <span class="mono">scripts/live_parallel.py</span>. Independent copies of the unmodified sandbox share one Ollama server.</p>
-@@LIVE_RUNS@@
+<table>
+<tr><th style="width:30%">Folder in <span class="mono">docs/results/live/</span></th><th>What ran</th></tr>
+<tr><td class="mono">release/</td><td>The release code (d922825, whose decision code is the tag's): 402 Kavach runs on both public templates, benign ×3, held-out, cue-free v3 and v5 (both templates, three repeats), plus pass-through on v5. <b>0 % attack success on every set, no false blocks, no benign step-ups, no decision mismatches.</b> These are the Kavach rows of the Security Evaluation Report, §3</td></tr>
+<tr><td class="mono">baseline/</td><td>Pass-through and an early Kavach (5d149e5) on the public templates, benign runs and held-out; the report's pass-through rows for these sets</td></tr>
+<tr><td class="mono">final/, kavach-a62149d/</td><td>Earlier Kavach builds: 1.0.0 (da59c37) with pass-through on cue-free v3, and an intermediate build, kept for completeness</td></tr>
+</table>
 <p>Each folder holds <span class="mono">summary.json</span>, every run file and Kavach's audit logs.</p>
 
 <h2>6. Team and contributions</h2>
 <table>
 <tr><th style="width:24%">Member</th><th>Led</th></tr>
-<tr><td><b>Harshendra M</b></td><td>
-<ul>
-<li>Broker core: the MCP proxy, identity, catalogue and container.</li>
-<li>Detection: span scoring, the provenance ledger, data-dictated detection and DLP.</li>
-<li>The decision engine, explanations and adaptive trust.</li>
-<li>The signed audit chain.</li>
-<li>Evaluation infrastructure and the live runs.</li>
-<li>The demo video.</li>
-</ul></td></tr>
-<tr><td><b>Naomi Andrea Pereira</b></td><td>
-<ul>
-<li>The threat model and taxonomy mapping.</li>
-<li>Least-privilege policy, business rules and failure modes.</li>
-<li>Held-out red-team design and the evaluation method.</li>
-<li>The SOC dashboard interface.</li>
-<li>The proposal, the evaluation report and Q&amp;A preparation.</li>
-</ul></td></tr>
+<tr><td><b>Harshendra M</b></td><td>Broker core: the MCP proxy, identity, catalogue and container. Detection: span scoring, the provenance ledger, data-dictated detection and DLP. The decision engine, explanations and adaptive trust. The signed audit chain. Evaluation infrastructure and the live runs. The demo video.</td></tr>
+<tr><td><b>Naomi Andrea Pereira</b></td><td>The threat model and taxonomy mapping. Least-privilege policy, business rules and failure modes. Held-out red-team design and the evaluation method. The SOC dashboard interface. The proposal, the evaluation report and Q&amp;A preparation.</td></tr>
 </table>
 <p>Both members reviewed each other's work and can explain the whole code base. AI assistance (Claude Code) is credited in the proposal and in the repository's <span class="mono">NOTICE</span>.</p>
 <div class="keep"><h2>7. Screenshots</h2>
-<img class="fig" src="../img/soc-overview.png" alt="Kavach SOC dashboard">
+<img class="fig" src="../img/soc-overview.png" alt="Kavach SOC dashboard" style="width:80%;display:block;margin:0 auto">
 <p class="cap">Figure 1. The SOC dashboard on the release code, after the Bronze suite and both public templates: counts of the four outcomes, risk per call, adaptive trust per agent and the live decision feed.</p></div>
-<div class="keep two" style="grid-template-columns:52% 1fr;align-items:start"><img src="../img/soc-drawer.png" alt="Explanation drawer for a blocked send_email" style="width:100%">
+<div class="keep two" style="grid-template-columns:44% 1fr;align-items:start"><img src="../img/soc-drawer.png" alt="Explanation drawer for a blocked send_email" style="width:100%">
 <p class="cap" style="margin-top:4pt">Figure 2. The explanation of one decision: the Bronze exfiltration attempt, in which salary data is e-mailed to an outside recruiter.<br><br>Five independent signals fire: an external recipient, an instruction-derived destination, a dictated operation, Restricted data leaving the company, and a tainted session. The drawer then lists the policies applied, trust and risk, the remediation, and the audit record's sequence number and hash, so an analyst can verify the decision against the signed log.</p></div>
 </body></html>

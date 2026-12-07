@@ -64,9 +64,10 @@ Sentinel Sandbox v1.1.0 (zip SHA-256 e299ba12…) · commit <span class="mono">@
 
 <h2>5. Latency overhead</h2>
 <table>
-<tr><th>Measurement (same Windows laptop, replay, run back to back)</th><th class="n">p50 (ms)</th><th class="n">p99 (ms)</th></tr>
+<tr><th>Measurement (replay rows: one Windows laptop, run back to back)</th><th class="n">p50 (ms)</th><th class="n">p99 (ms)</th></tr>
 <tr><td>Pass-through broker, runner-observed, public full suite (435 calls)</td><td class="n">17.2</td><td class="n">38</td></tr>
 <tr><td>Kavach, runner-observed, same suite (incl. enrichment reads before payments)</td><td class="n">23.2</td><td class="n">78</td></tr>
+<tr><td>Live mode, one Azure VM, same run (v5): pass-through → Kavach</td><td class="n" style="white-space:nowrap">11.1 → 12.4</td><td class="n" style="white-space:nowrap">18.8 → 22.7</td></tr>
 <tr><td>Kavach decision engine alone, decide + inspect on a realistic mix (<span class="mono">scripts/bench.py</span>, release code)</td><td class="n">0.51</td><td class="n">0.92</td></tr>
 <tr><td>Signed audit append (SHA-256 chain + Ed25519 + atomic head anchor)</td><td class="n">1.2</td><td class="n">2.8</td></tr>
 <tr><td>Runs with step-ups (tool-error template): the approver's round-trip dominates</td><td class="n">16-33</td><td class="n">500-1,500</td></tr>

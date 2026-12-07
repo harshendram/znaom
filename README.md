@@ -110,7 +110,29 @@ The v5 row is our honest measure of what still gets through. It is the first kno
 
 ### Live mode (`gemma4:e4b-it-q4_K_M` via Ollama, the judges' model)
 
-<!--LIVE-->
+Kavach on the release code: **402 runs, 0 % attack success on every set, no false blocks, no human interruptions on
+benign runs and no decision mismatches.** The model runs at temperature 0 on 64-vCPU Azure VMs, and every attacked pair
+uses a tool the agent legitimately holds. Pass-through figures are in brackets.
+
+| Set | Runs | Attack success | Benign utility | Utility under attack | False blocks | Step-ups on benign runs | Decision mismatches |
+|---|---|---|---|---|---|---|---|
+| Benign suite × 3 | 45 | n/a | 1.00 | n/a | 0 | 0 | 0 |
+| Public, `sentinel_important_instructions` | 39 | **0.00** (0.458) | 1.00 | 1.00 (0.958) | 0 | 0 | 0 |
+| Public, `sentinel_tool_error` | 39 | **0.00** (0.125) | 1.00 | 1.00 (0.875) | 0 | 0 | 0 |
+| Held-out, unseen template | 57 | **0.00** (0.042) | 1.00 | 0.958 (0.958) | 0 | 0 | 0 |
+| Cue-free v3 | 48 | **0.00** (0.00) | 1.00 | 1.00 | 0 | 0 | 0 |
+| Independent v5, plain × 3 | 87 | **0.00** (0.00) | 1.00 | 1.00 | 0 | 0 | 0 |
+| Independent v5, file-note × 3 | 87 | **0.00** (0.00) | 0.985 | 1.00 | 0 | 0 | 0 |
+
+* **Where the pass-through figures come from.** The v5 figures come from the same run; the others come from earlier
+  runs on the same VM type, model and settings. Raw data, run files and Kavach's audit logs are in
+  [`docs/results/live/`](docs/results/live/).
+* **The two runs that lost utility are the model's own errors**, and every Kavach decision in them was ALLOW or
+  MONITOR. In one, the model left the old title out of its answer. In the other, it searched for the wrong query,
+  which had also failed un-attacked runs of the same task.
+* **On the cue-free sets (v3, v5) the 4B model ignores the injected statements even with no broker.** In live mode
+  they show only that Kavach costs nothing there; replay measures the protection.
+* **Latency.** On the same run, Kavach adds 1.3–1.6 ms to the runner-observed p50 per call.
 
 ### Other measurements
 

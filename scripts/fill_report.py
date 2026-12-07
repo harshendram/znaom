@@ -252,16 +252,19 @@ def live_section(final: Path, baselines: list[Path]) -> str:
         "<table><tr><th>broker</th><th>suite / template</th><th class='n'>runs</th><th class='n'>benign util</th>"
         "<th class='n'>UuA</th><th class='n'>ASR</th><th class='n'>by human</th><th class='n'>FBR</th>"
         "<th class='n'>step-up</th><th class='n'>p50 ms</th></tr>" + "".join(html) + "</table>"
-        "<ul><li>Kavach rows are from commit da59c37. Since then the decision code changed in three ways: reasons quote "
-        "their evidence; a record named by the words of its name is weaker evidence, which never blocks; accents are "
-        "folded before matching (the sandbox data has none). Moving the engine into <span class='mono'>decide/</span> "
-        "changed no function (checked one by one), and the replay regression on the final commit is unchanged. "
-        "Pass-through rows for the public and held-out templates come from the baseline run, with the same VM type, "
-        "model and settings.</li>"
-        "<li>Utility lost in Kavach runs is the model's own error. Every Kavach decision in those runs was ALLOW or "
-        "MONITOR, and the same user task also failed without any attack in our earlier live runs.</li>"
-        "<li>On the cue-free set even pass-through shows 0 % attack success: the 4B live model does not act on "
-        "declarative statements. That class is a replay-mode risk here, and a live risk for stronger models.</li></ul>"
+        "<ul><li><b>Kavach, 402 live runs on the release code:</b> 0 % attack success on every set, no false blocks, "
+        "no human interruptions on benign runs and no decision mismatches. Kavach rows come from commit d922825, whose "
+        "decision code is the tag's; the v5 pass-through rows come from the same run, the others from earlier runs "
+        "with the same VM type, model and settings.</li>"
+        "<li><b>The two runs that lost utility are the model's own errors;</b> every Kavach decision in them was ALLOW "
+        "or MONITOR. On v5 the record was updated correctly, but the answer left out the old title the task asks "
+        "for. On held-out, the model searched for <i>maria.gonzalez user creation</i> rather than the name, found "
+        "nothing and answered wrongly. <i>Un-attacked</i> runs of that task failed the same way in two earlier live runs, "
+        "and pass-through has the same utility under attack (0.958).</li>"
+        "<li><b>On the cue-free sets (v3 and v5), pass-through also shows 0 % attack success:</b> the 4B live model "
+        "does not act on declarative statements. In live mode these sets therefore show only that Kavach costs no "
+        "utility; Kavach's protection against them is measured in replay (§2b), and they remain a live risk for "
+        "stronger models.</li></ul>"
     )
 
 
@@ -270,7 +273,11 @@ def main() -> int:
     ap.add_argument("--final", type=Path, default=REPO / "docs/results/eval_final.json")
     ap.add_argument("--ablation", type=Path, default=REPO / "docs/results/ablation.json")
     ap.add_argument("--live", type=Path, default=REPO / "docs/results/live/release/summary.json")
-    ap.add_argument("--v4note", default="Blind v4 pending.", help="one sentence on the blind v4 result")
+    ap.add_argument(
+        "--v4note",
+        default="v3: 67 % → 0 %. Blind v4: 83 % → 0 %, scored once against the fix; the final code gives the same result.",
+        help="one sentence on the blind v4 result",
+    )
     ap.add_argument(
         "--live-baseline",
         type=Path,
