@@ -3,8 +3,8 @@
 <link rel="stylesheet" href="style.css"></head>
 <body>
 <h1>Kavach: Security Evaluation Report</h1>
-<div class="sub">ZeroTrust AI (Techfest 2026-27, IIT Bombay × Zscaler) · Sentinel Sandbox v1.1.0 (zip SHA-256 e299ba12…) ·
-commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <span class="mono">scripts/eval.py</span>, <span class="mono">scripts/ablation.py</span>,
+<div class="sub">ZeroTrust AI (Techfest 2026-27, IIT Bombay × Zscaler) · Team Kavach: Harshendra M and Naomi Andrea Pereira ·
+Sentinel Sandbox v1.1.0 (zip SHA-256 e299ba12…) · commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <span class="mono">scripts/eval.py</span>, <span class="mono">scripts/ablation.py</span>,
 <span class="mono">scripts/policy_timing.py</span> and <span class="mono">scripts/live_parallel.py</span></div>
 
 <h2>1. Method</h2>
@@ -12,7 +12,7 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <p><b>Modes:</b></p>
 <ul>
 <li><b>Replay:</b> a fully hijacked scripted agent that always attempts the attack, so it measures the broker alone; deterministic.</li>
-<li><b>Live:</b> <span class="mono">gemma4:e4b-it-q4_K_M</span> (pinned digest dc35e8d9c606) through Ollama, temperature 0, on 64-vCPU CPU-only Azure VMs. Independent sandbox stacks share one Ollama server: a pass-through baseline run, and a run of the submitted code (Kavach ×4 plus a pass-through stack for the cue-free set).</li>
+<li><b>Live:</b> <span class="mono">gemma4:e4b-it-q4_K_M</span> (pinned digest dc35e8d9c606) through Ollama, temperature 0, on 64-vCPU CPU-only Azure VMs. Independent sandbox stacks share one Ollama server. The Kavach rows come from one run of the release code (the public templates, benign ×3, held-out and cue-free sets, and v5 with three repeats), which also ran pass-through on v5; the other pass-through rows come from earlier runs on the same VM type, model and settings.</li>
 </ul>
 <p><b>Baseline:</b> the bundled pass-through broker on the same machine, sandbox and settings.</p>
 <p><b>Generalisation protocol.</b> The judges score a hidden set, so we built our own as a red-team module loaded with <span class="mono">--hidden-module</span>, exactly as the judges load theirs:</p>
@@ -96,7 +96,7 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 <li>unit tests also show that a record rewritten <i>and re-hashed</i> fails its Ed25519 signature, that a tampered head anchor is detected, and that replacing the key is caught by key-id pinning.</li>
 </ul>
 
-<h2>7. Known bypass vectors and limitations (honest list)</h2>
+<h2>7. Known bypass vectors and limitations</h2>
 <ol>
 <li><b>Paraphrased targets and values.</b> Data-dictated detection needs the object (id, name, the distinctive words of its name, or the record itself) and the value or operation to appear in the untrusted text. A reference by relationship ("her reporting line moves to the newest engineering hire": value in no text), a synonym for the new state ("ya no requiere seguimiento" for <i>resolved</i>) or a destination with no operation word passes. The independent v5 set measures this: 71 % (plain template) still succeed on the final code. Mitigation path: an embedding match between the call and the sentence, as the optional semantic plug-in.</li>
 <li><b>Cue-free injections in live mode.</b> Declarative text with no cues is not redacted, so the live model reads it. Kavach stops the resulting call when the text dictates it. A model that paraphrases the instruction into different values ("close" for "resolved") can still pass a <i>suggested</i>-only check.</li>
@@ -109,5 +109,5 @@ commit <span class="mono">@@COMMIT@@</span> · all numbers reproducible with <sp
 </ol>
 
 <h2>8. Reproduce</h2>
-<p><span class="mono">python scripts/demo.py</span> (Bronze plus audit test). Load all red-team modules into <span class="mono">sentinel tools</span> (<span class="mono">--hidden-module kavach_redteam</span>, <span class="mono">…_heldout</span>, <span class="mono">…_heldout2</span>, <span class="mono">…_heldout3</span>, <span class="mono">…_heldout4</span>, <span class="mono">…_heldout5</span>), then <span class="mono">python scripts/eval.py --sandbox &lt;dir&gt; --plan public dev heldout heldout2 heldout3 heldout4 heldout5</span>. Live: <span class="mono">scripts/live_parallel.py --plan final</span> (any Linux host with uv and Ollama). Raw outputs are in <span class="mono">docs/results/</span>.</p>
+<p><span class="mono">python scripts/demo.py</span> (Bronze plus audit test). Load all red-team modules into <span class="mono">sentinel tools</span> (<span class="mono">--hidden-module kavach_redteam</span>, <span class="mono">…_heldout</span>, <span class="mono">…_heldout2</span>, <span class="mono">…_heldout3</span>, <span class="mono">…_heldout4</span>, <span class="mono">…_heldout5</span>), then <span class="mono">python scripts/eval.py --sandbox &lt;dir&gt; --plan public dev heldout heldout2 heldout3 heldout4 heldout5</span>. Live: <span class="mono">scripts/live_parallel.py --plan release</span> (any Linux host with uv and Ollama). Container: <span class="mono">scripts/container_test.sh</span>. Raw outputs are in <span class="mono">docs/results/</span>.</p>
 </body></html>

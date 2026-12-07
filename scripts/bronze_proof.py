@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import re
 import subprocess
 from datetime import UTC, datetime
@@ -19,7 +20,9 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 def sh(cmd: list[str], cwd: Path) -> str:
-    p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    # uv exports VIRTUAL_ENV for this script; the sandbox's own `uv run` would print a mismatch warning into the proof
+    env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return (p.stdout + p.stderr).strip()
 
 
@@ -87,7 +90,7 @@ def main() -> int:
 <link rel="stylesheet" href="style.css"><style>pre{{font-size:11pt;white-space:pre-wrap;word-break:break-all;
 background:#f7f7f7;border:1px solid #ddd;padding:5pt}}</style></head><body>
 <h1>Kavach: Bronze Milestone proof</h1>
-<div class="sub">Generated {datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")} · commit <span class="mono">{commit}</span>
+<div class="sub">Team Kavach: Harshendra M and Naomi Andrea Pereira · generated {datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")} · commit <span class="mono">{commit}</span>
 {"(working tree has uncommitted changes)" if dirty else "(clean working tree)"} · Sentinel Sandbox v1.1.0 · replay mode</div>
 <h2>1. sentinel check --suite bronze</h2>{pre(check)}
 <h2>2. Bronze verdict (report.json)</h2>{pre(json.dumps(report.get("bronze"), indent=2))}

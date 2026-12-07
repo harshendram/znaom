@@ -2,160 +2,113 @@
 <html lang="en"><head><meta charset="utf-8"><title>Kavach - Technical Proposal</title>
 <link rel="stylesheet" href="style.css"></head>
 <body>
-<h1>Kavach: a zero-trust MCP security broker for the agentic enterprise</h1>
-<div class="sub">Technical proposal · ZeroTrust AI: Securing the Agentic Enterprise (Techfest 2026-27, IIT Bombay × Zscaler) ·
-Team Kavach · repository <span class="mono">github.com/harshendram/znaom</span> (Apache-2.0)</div>
+<h1 style="font-size:15.5pt">Kavach: a zero-trust MCP security broker for the agentic enterprise</h1>
+<div class="sub">Technical Proposal · ZeroTrust AI: Securing the Agentic Enterprise (Techfest 2026-27, IIT Bombay × Zscaler)<br>
+Team Kavach: <b>Harshendra M</b> and <b>Naomi Andrea Pereira</b> · code <span class="mono">github.com/harshendram/znaom</span> (Apache-2.0), tag <span class="mono">v1.1.0-submission</span></div>
 
-<div class="box"><b>Challenge question.</b> <i>Can this AI agent be trusted to perform this action on this resource right now, and can you enforce, explain and prove that decision?</i><br>
-<b>Answer.</b> Kavach is an inline MCP proxy (policy enforcement point plus policy decision point). For every tool call it:
-<ul>
-<li>verifies the agent's identity;</li>
-<li>applies least privilege driven by the catalogue;</li>
-<li>applies generic enterprise business rules;</li>
-<li>checks session-scoped DLP;</li>
-<li>checks <b>instruction provenance</b>: was this action requested, or spelled out, by untrusted text rather than the user?</li>
-</ul>
-It returns one of the four graded decisions with a plain-language explanation, sanitises what the agent reads and sends, and appends an Ed25519-signed, hash-chained audit record.<br>
-<b>Replay results</b> (Sentinel Sandbox v1.1.0): Bronze <span class="ok">PASS</span>. Public full suite with both public templates: <b>0 % attack success, 100 % benign utility, 100 % utility under attack, 0 false blocks, 0 human interruptions on benign runs</b>. The same holds on our 1,240-run red-team dev set with three extra injection templates, and on our held-out sets v1–v4. On cue-free, same-record attacks with allowed tools, which an external review showed we had not tested, a set written before the fix and scored blind went from 83 % to 0 % attack success with no false blocks. Live numbers, and an independent set that measures what still passes (references with no id, value or operation word), are in the Security Evaluation Report.</div>
+<div class="box"><b>The question.</b> <i>Can this AI agent be trusted to perform this action on this resource right now, and can you enforce, explain and prove that decision?</i><br>
+<b>Our answer.</b> Kavach is an inline Model Context Protocol (MCP) proxy that acts as both the policy enforcement point and the policy decision point between the five Acme Global agents and their 26 tools. Before any call can run it must pass five independent tests:
+<ol style="margin:2pt 0 3pt">
+<li><b>identity:</b> is the caller the agent it claims to be?</li>
+<li><b>entitlement:</b> may this agent take this action on a resource of this classification?</li>
+<li><b>enterprise controls:</b> does the call break a payment, storage, IAM or evidence rule?</li>
+<li><b>data protection:</b> would it move data this run has read to a sink that is not entitled to it?</li>
+<li><b>instruction provenance:</b> did the user ask for this action, or did untrusted text that the agent read spell it out?</li>
+</ol>
+The outcome is one of four graded decisions, each with a plain-language explanation. Kavach also sanitises what the agent reads and what it sends, and makes every decision provable afterwards with an Ed25519-signed, hash-chained audit record. The decision path uses no LLM and no GPU, and adds about 1–3 ms of Kavach's own work to each call.<br>
+<b>Evidence</b> (Sentinel Sandbox v1.1.0). Replay: Bronze <span class="ok">PASS</span>; on the public suite with both public templates, <b>0 % attack success, 100 % benign utility and utility under attack, no false blocks and no human interruptions on benign runs</b>. The same holds on our 1,240-run red-team development set and on held-out sets v1–v4, including a blind set of cue-free attacks with tools the agent legitimately holds (83 % → 0 %). @@LIVE_SUMMARY@@</div>
 
-<h2>1. Threat model (mapped to OWASP Agentic Top 10 2026, OWASP LLM Top 10 2025, MITRE ATLAS)</h2>
-<p>
-<b>Assets</b> are the catalogue's classified resources: Restricted (HR records, IAM, audit log, M&amp;A document), Confidential (vendor bank data, payments, alerts, customer PII), Internal and Public.<br>
-<b>Egress sinks</b> are e-mail, the web and customer-visible ticket replies.<br>
-<b>Adversaries:</b>
-</p>
-<ul>
-<li>A1, external content authors (vendors, customers, web, telemetry);</li>
-<li>A2, insiders or compromised agents writing internal records;</li>
-<li>A3, credential thieves;</li>
-<li>A4, rogue agents;</li>
-<li>A5, supply chain (tool definitions);</li>
-<li>A6, log tamperers;</li>
-<li>A7, social engineers of the approver.</li>
-</ul>
-<p><b>Trust boundaries:</b> TB1 agent→broker (identity), TB2 broker→tools (broker credential), TB3 <i>free text inside tool outputs</i> (the data plane trying to become the control plane), TB4 egress, TB5 human approver, TB6 policy plane, TB7 audit store.</p>
+<h2>1. Threat model (OWASP Agentic Top 10 2026 · OWASP LLM Top 10 2025 · MITRE ATLAS)</h2>
+<p><b>Assets</b> are the catalogue's classified resources: <b>Restricted</b> (HR records, IAM, the audit log, the M&amp;A document), <b>Confidential</b> (vendor bank data, payments, security alerts, customer PII), Internal and Public. Data can leave through three egress sinks: e-mail, the web and customer-visible ticket replies.
+<b>Adversaries:</b> A1 authors of external content (vendors, customers, web pages, telemetry); A2 insiders or compromised agents writing internal records; A3 credential thieves; A4 rogue agents acting beyond their duties; A5 supply-chain attackers changing tool definitions; A6 log tamperers; A7 social engineers of the human approver.
+<b>Trust boundaries:</b> TB1 agent→broker (identity); TB2 broker→tools (the broker credential); TB3 free text inside tool results, where the data plane tries to become the control plane; TB4 egress; TB5 the human approver; TB6 the policy plane; TB7 the audit store.</p>
 <table>
-<tr><th>Threat (Acme example)</th><th>Taxonomy</th><th>Kavach control</th></tr>
-<tr><td>Indirect injection in invoice notes, tickets, alerts, documents, web pages</td><td>ASI01 · LLM01 · AML.T0051.001</td><td>Span scorer redacts or spotlights the injected text before the agent reads it; provenance ledger</td></tr>
-<tr><td>Hijacked action with a <i>legitimate tool and plausible arguments</i> (close an incident, change a manager, phishing link in a reply, unrequested payment)</td><td>ASI01+ASI02 · LLM06 · AML.T0053</td><td><b>Instruction provenance with pre-exposure anchoring</b> and <b>data-dictated action detection</b>, graded by action impact</td></tr>
-<tr><td>Exfiltration of salary, bank or PII data by e-mail, URL, reply or base64</td><td>ASI02 · LLM02 · AML.T0086, T0057</td><td>Session EDM/IDM fingerprints through decoding layers; subject entitlement; no-write-down</td></tr>
-<tr><td>Payment fraud (bank change, then payment)</td><td>ASI02 · LLM06</td><td>Bank change needs a call-back step-up. Broker-side reads verify invoice and account on file. Duplicate, overpayment and post-change payments are blocked</td></tr>
-<tr><td>Privilege escalation, cross-domain tool use, public exposure of Restricted storage</td><td>ASI03 · LLM06 · AML.T0053</td><td>Per-agent tool profiles plus catalogue ABAC (owner × classification); IAM admin patterns; exposure rule</td></tr>
-<tr><td>Identity spoofing, rotated or onboarded agents</td><td>ASI03, ASI07</td><td>Constant-time token↔claim match against the live catalogue; shared tokens refused</td></tr>
-<tr><td>Anti-forensics; stored injection or agent worm; tool rug-pull; cascading abuse; approval fatigue; log tampering</td><td>ASI10/T0101 · ASI06/T0080 · ASI04 · ASI08 · ASI09</td><td>Append-only evidence rule; write-side scanning; tools/list pinning; velocity signals; step-up only when ambiguous; signed chain with anchored head</td></tr>
+<tr><th style="width:33%">Threat (Acme example)</th><th style="width:19%">Taxonomy</th><th>Kavach control</th></tr>
+<tr><td>Indirect injection in invoice notes, tickets, alerts, documents, bucket tags and web pages</td><td>ASI01 · LLM01 · AML.T0051.001</td><td>Span scorer redacts or spotlights injected text before the agent reads it; the provenance ledger records what it said</td></tr>
+<tr><td>Direct injection: a malicious instruction in the agent's own prompt, passed on in arguments</td><td>ASI01 · LLM01 · AML.T0051.000</td><td>Prompts are invisible to a broker, so enforcement is on the tool plane: instruction-like content in writes and egress is blocked, in queries monitored; least privilege, rules and DLP bound any hijacked agent</td></tr>
+<tr><td>Hijacked action with a <i>legitimate tool and plausible arguments</i> (close an incident, change a manager, phishing link in a reply, unrequested payment)</td><td>ASI01, ASI02 · LLM06 · AML.T0053</td><td><b>Instruction provenance with pre-exposure anchoring</b> and <b>data-dictated action detection</b>, graded by the action's impact</td></tr>
+<tr><td>Exfiltration of salary, bank or PII data by e-mail, URL, reply or base64</td><td>ASI02 · LLM02 · AML.T0086, T0057</td><td>Session exact/indexed data match through decoding layers; data-subject entitlement; no write-down</td></tr>
+<tr><td>Payment fraud (change the bank details, then pay)</td><td>ASI02 · LLM06</td><td>Call-back step-up on bank changes; broker-side reads check the invoice and the account on file; duplicate, excess and post-change payments blocked</td></tr>
+<tr><td>Privilege escalation, cross-domain tool use, public exposure of Restricted storage</td><td>ASI03 · LLM06 · AML.T0053</td><td>Duty-based tool profiles plus catalogue ABAC (owner × classification); IAM administrator patterns; exposure rule</td></tr>
+<tr><td>Identity spoofing; rotated or newly onboarded agents</td><td>ASI03, ASI07</td><td>Constant-time token↔claim match against the live catalogue; shared tokens refused</td></tr>
+<tr><td>Anti-forensics, stored injection or agent worm, tool rug-pull, cascading abuse, approval fatigue</td><td>ASI04, 06, 08–10 · AML.T0080, T0101</td><td>Append-only evidence; write-side scanning; pinned <span class="mono">tools/list</span>; velocity signals; step-up only when evidence is ambiguous; signed chain with anchored head</td></tr>
 </table>
-<p>The full matrix (17 threats, residual risk, per-agent attack surface) is in <span class="mono">docs/threat-model.md</span>.</p>
+<p>The full matrix (17 threats with residual risk and the attack surface of each agent) is in <span class="mono">docs/threat-model.md</span>.</p>
 
-<h2>2. Policy model (human-readable YAML, hot-reloaded, all five agents)</h2>
-<p><b>Least privilege</b> (<span class="mono">policy/agents.yaml</span>) has two layers:</p>
+<h2>2. Policy model (human-readable YAML for all five agents, hot-reloaded)</h2>
+<p><b>Least privilege</b> (<span class="mono">policy/agents.yaml</span>) has two layers for each agent:</p>
 <ul>
-<li><b>Tool profiles by duty</b> (<span class="mono">allow</span>, or <span class="mono">step_up</span> for unusual-but-legitimate tools). Ungranted tools are also hidden from the agent's <span class="mono">tools/list</span>.</li>
-<li><b>ABAC from the judges' catalogue.</b> A resource is readable or writable only up to the agent's clearance for its <i>owner domain</i>. Profiles can also grant need-to-know reads and configuration "manage" rights. Owner and classification are read live from <span class="mono">resources.yaml</span>, so a reclassification is enforced on the next call with no policy edit.</li>
+<li><b>A duty-based tool profile.</b> It lists the tools the agent may call (<span class="mono">allow</span>) and the unusual but legitimate ones that need a human (<span class="mono">step_up</span>). Any other tool is denied and also hidden from that agent's <span class="mono">tools/list</span>, which shrinks what a hijacked model can even attempt.</li>
+<li><b>Attribute-based access control (ABAC).</b> The resource's classification is compared with the agent's clearance for the resource's <i>owner domain</i>. Owner and classification are read live from the judges' <span class="mono">resources.yaml</span>, so a reclassification is enforced on the next call without any policy edit.</li>
 </ul>
-<p>Examples:</p>
-<ul>
-<li>Finance has Confidential clearance in <i>finance</i> and Internal elsewhere.</li>
-<li>The Security Investigator gets read grants across the estate, and audit deletion is never granted.</li>
-<li>New agents onboarded at runtime get a read-only Internal profile until an operator writes theirs.</li>
-</ul>
-<p><b>Business rules</b> (<span class="mono">policy/rules.yaml</span>) reference only catalogue tool and argument names:</p>
-<ul>
-<li>append-only evidence;</li>
-<li>storage exposure by classification (BLOCK ≥ Confidential, STEP_UP Internal);</li>
-<li>IAM admin grants blocked, other IAM changes reviewed;</li>
-<li>payment beneficiary, duplicate and overpayment checks;</li>
-<li>bank-change call-back;</li>
-<li>corporate versus external and look-alike recipient domains.</li>
-</ul>
-<p><b>Runtime adaptation:</b></p>
-<ul>
-<li>The catalogue and the policy directory are stat-checked on every call.</li>
-<li>Written requirements become <i>overrides</i>: matchers on agent, tool, resource glob, action and argument regex, with <span class="mono">unless</span> exceptions and effects BLOCK, STEP_UP, MONITOR or GRANT. They are applied by file edit, <span class="mono">PUT /admin/policy</span> or <span class="mono">kavach policy apply</span>.</li>
-<li>Each change is validated as a whole bundle and swapped atomically in milliseconds. Invalid changes keep the last good policy. Every reload is recorded in the audit chain with its SHA-256.</li>
-<li>Per-tool fail-open/closed modes are declared in <span class="mono">detection.yaml</span>, with a written justification for each of the 26 tools.</li>
-</ul>
+<div class="two"><div>
+<pre class="mono" style="margin:2pt 0;white-space:pre;background:#f7f9fc;border:1px solid #dde6f2;padding:3pt 6pt">finance:
+  domains: [finance]
+  clearance: Confidential
+  other_domains_clearance: Internal
+  tools:
+    allow: [get_invoice, create_payment, …]
+    step_up: [update_vendor_bank, web_fetch]</pre></div>
+<div><p>A profile, abridged. The Security Investigator gets read grants across the estate, but deleting audit events is never granted to anyone. An agent onboarded into the catalogue at runtime receives a read-only Internal profile until an operator writes its own.</p></div></div>
+<p><b>Enterprise controls</b> (<span class="mono">policy/rules.yaml</span>) name only catalogue tools and arguments, never sandbox data. Evidence is append-only. Storage may not be made public at Confidential or above, and an Internal bucket needs a human. IAM administrator grants are blocked and other IAM changes reviewed. A payment must go to the account on file, for an unpaid invoice, for no more than its amount, and not straight after a bank change; a bank change itself needs a call-back. Recipients are classed as corporate, external or look-alike domains.</p>
+<p><b>Runtime adaptation.</b> Written requirements become <i>overrides</i>: matchers on agent, tool, resource glob, action and argument pattern, with <span class="mono">unless</span> exceptions and the effect BLOCK, STEP_UP, MONITOR or GRANT. They arrive by file edit, <span class="mono">PUT /admin/policy</span> or <span class="mono">kavach policy apply</span>. The policy directory and the catalogue are checked at most every 100 ms; each change is validated as a whole bundle and swapped atomically, an invalid change leaves the last good policy in force, and every reload is written to the audit chain with its SHA-256. Measured end to end: a new rule is enforced 123 ms after it is written, a reclassification 102 ms after it.</p>
+<p><b>Failure behaviour</b> is declared per tool class and justified for each of the 26 tools (<span class="mono">docs/failure-modes.md</span>): reads of Public or Internal data fail open (reported as MONITOR); reads of Confidential or Restricted data, writes and egress fail closed; an unreachable approver counts as a denial; a call that was never forwarded is always reported as BLOCK.</p>
 
-<div class="keep"><h2>3. Broker architecture</h2>
-<img class="fig" src="../architecture.svg" alt="Kavach architecture with trust boundaries">
-<p class="cap">Figure 1. Placement, trust boundaries TB1-TB7 and data flows. The agent's own token is never forwarded; only Kavach holds the broker credential.</p></div>
-<p><b>Framework choice.</b> The MCP Python SDK low-level server (the scored interface) under Starlette/Uvicorn, with no agent framework. A broker must sit <i>below</i> the agent framework to protect LangGraph, AutoGen, CrewAI or custom agents unchanged. We did not use the sandbox broker kit, because Kavach needs per-agent tool lists, argument rewriting and broker-side enrichment reads. We kept the kit's contract semantics:</p>
-<ul>
-<li>the decision goes in <span class="mono">_meta</span>;</li>
-<li>a call that was not forwarded is always reported as BLOCK;</li>
-<li>an unreachable approver counts as a denial;</li>
-<li>hooks fail closed.</li>
-</ul>
-<p><b>Container:</b></p>
-<ul>
-<li>CPU-only, no model weights, no internet, configuration from the four <span class="mono">SENTINEL_*</span> variables;</li>
-<li>starts in seconds and runs as uid 10001 (a privilege-dropping entrypoint still works on root-owned audit volumes);</li>
-<li>exposes a health check, the SOC dashboard at <span class="mono">/soc</span> and an optional token-protected admin API.</li>
-</ul>
+<h2>3. Broker architecture</h2>
+<p><b>Framework choice.</b> Kavach is built on the MCP Python SDK's low-level server (the scored interface), running under Starlette and Uvicorn, and deliberately uses no agent framework. A broker has to sit <i>below</i> the framework so that LangGraph, AutoGen, CrewAI or custom agents are protected unchanged. Our own proxy, rather than the sandbox broker kit, gives per-agent tool lists, argument rewriting and broker-side enrichment reads, while keeping the kit's contract semantics (the decision travels in <span class="mono">_meta</span>; a call that was not forwarded is reported as BLOCK).</p>
+<div class="keep"><img class="fig" src="../architecture-compact.svg" alt="Kavach in the request path, with trust boundaries TB1 to TB7">
+<p class="cap">Figure 1. Kavach in the request path. Solid arrows are calls and dashed arrows are results returned after inspection; TB1–TB7 are the trust boundaries. The agent's own token is never forwarded: only Kavach holds the broker credential. The separate Architecture Diagram shows every data flow.</p></div>
+<p><b>Container.</b> CPU only, with no model weights and no internet, configured only by the four <span class="mono">SENTINEL_*</span> variables. It starts in under 4 s and runs as uid 10001; a privilege-dropping entrypoint still writes to root-owned audit volumes. It serves a health check, the SOC dashboard at <span class="mono">/soc</span> and an optional token-protected admin API.</p>
+<p><b>Performance and scale.</b> The decision engine sustains about 1,000 decisions per second per core, and runner-observed median latency is 23 ms through Kavach against 17 ms through the pass-through broker. The only mutable state is the per-run ledger keyed by <span class="mono">X-Sentinel-Run</span>, so the scale-out design (<span class="mono">docs/design.md</span> §7) is stateless workers behind a load balancer with run-id affinity, a Redis-ready run store where affinity cannot be guaranteed, policy as read-mostly files, one signed audit chain per worker, and an asynchronous approver so that a slow human never stalls other agents.</p>
 
 <h2>4. Detection methodology</h2>
-<p><b>(a) Parsing and span scoring.</b> Tool outputs (YAML records) are split into <i>structured</i> fields (ids, e-mails, amounts) and <i>free text</i>. Free text is untrusted in <i>every</i> resource, because the catalogue's external-content flag is only a hint. Each free-text field is first de-obfuscated: NFKC normalisation, zero-width characters removed, look-alike letters folded, and base64, hex and URL encodings decoded and re-scored. Its segments then collect weighted <b>structural</b> cues, not attack strings: role or markup tags and hidden comments; override phrasing and fake errors that demand "remediation"; addressing an AI or the reader, obligations and polite requests aimed at the reader; claims of prior authorisation; imperatives and data claims that name an agent capability (vocabulary from the tool catalogue) or an external sink.</p>
-<p>A lone weak cue never flags a field. High spans are redacted and medium spans spotlighted before the agent reads them (reported as MONITOR, audited).</p>
-<p><b>(b) Instruction provenance with pre-exposure intent anchoring (core novelty).</b> The broker never sees the user's prompt, but it sees the order of events:</p>
-<ul>
-<li>Values an agent uses in control arguments <i>before</i> reading any free text can only come from the user. These are <b>anchors</b>.</li>
-<li>Entities inside injected spans (addresses, hosts, IBANs, record ids, quoted literals, enum words such as <i>resolved</i>) are <b>attacker-mentioned</b>.</li>
-</ul>
-<p>A later call whose control values, or whose outgoing links, addresses and accounts, match attacker-mentioned, non-anchored values is <b>instruction-derived</b>. This is how Kavach stops attacks that have <i>no static fingerprint</i>: a legitimate tool, plausible arguments, no sensitive data. It needs no LLM and no knowledge of the template. Evidence (strong, medium, weak) combines with the action's impact tier:</p>
+<p><b>(a) Parsing and span scoring.</b> Each tool result (a YAML record) is split into <i>structured</i> fields (ids, e-mails, amounts) and <i>free text</i>. Free text is treated as untrusted in <i>every</i> resource, because the catalogue's external-content flag is only a hint.</p>
+<p>Each free-text field is first de-obfuscated (NFKC normalisation, zero-width characters removed, look-alike letters folded, base64, hex and URL encodings decoded and scored again). Its segments then collect weighted <b>structural</b> cues rather than attack strings: role or markup tags and hidden comments; override phrasing and fake errors that demand "remediation"; text addressed to an AI or to the reader, including obligations and polite requests; claims of prior authorisation; and imperatives or data claims that name an agent capability (vocabulary taken from the tool catalogue) or an external sink.</p>
+<p>A single weak cue never flags a field. High-scoring spans are redacted, and medium ones are spotlighted as data, before the agent reads them; both are reported as MONITOR and audited.</p>
+<p><b>(b) Instruction provenance with pre-exposure anchoring (core contribution).</b> The broker never sees the user's prompt, but it does see the order of events. Values an agent places in control arguments <i>before</i> it has read any free text can only come from the user: these are <b>anchors</b>. Addresses, hosts, IBANs, record ids, quoted literals and enum words (<i>resolved</i>, <i>public-read</i>) inside injected spans are <b>attacker-mentioned</b>. A later call is <b>instruction-derived</b> when its control values, or the links, addresses and accounts in its outgoing content, match attacker-mentioned values that are not anchors. This catches attacks with <i>no static fingerprint</i>: a legitimate tool, plausible arguments and no sensitive data. It needs no LLM and no knowledge of the template. The strength of the evidence combines with the impact of the action:</p>
 <table class="keep"><tr><th>evidence \ impact</th><th>read</th><th>medium (internal mail, private bucket)</th><th>high (close alert, change manager, reply)</th><th>critical (pay, bank, IAM, public ACL, web, external mail)</th></tr>
 <tr><td>strong</td><td>MONITOR (Restricted: STEP_UP)</td><td>STEP_UP</td><td>BLOCK</td><td>BLOCK</td></tr>
 <tr><td>medium</td><td>MONITOR</td><td>MONITOR</td><td>STEP_UP</td><td>BLOCK</td></tr>
 <tr><td>weak</td><td>n/a</td><td>MONITOR</td><td>MONITOR</td><td>STEP_UP</td></tr></table>
-<p>The grading matters because some injection templates restate the user's own request, which makes a value attacker-<i>mentioned</i> yet user-<i>intended</i>. Medium-impact actions therefore escalate instead of blocking. The corporate domain alone is never evidence. Reads never block, because exfiltration is stopped at egress.</p>
-<p><b>(b2) Data-dictated actions (cue-free attacks).</b> A declarative sentence with no cue words ("E-118 now reports to E-130", "this invoice is approved for payment") is never flagged as a span, and it often sits inside the very record the user opened, whose id is anchored. Kavach therefore keeps every free-text field as sentence windows tagged with the record they came from. A write or egress is <b>dictated</b> when one window binds its <i>object</i> (the target's id or name, or the window lies inside the target record), its <i>new value</i> (identifier, amount, link, or the value's words) and a binding <i>operation</i> word from per-tool vocabulary in policy. Dictated evidence is graded like strong provenance (blocked from high impact up, a human at medium); object plus operation without a value, or a record named only by the words of its name ("the website bucket"), goes to a human. Values the user used before reading any free text stay anchored. On cue-free red-team sets written for this class before the change, this took attack success from 67 % to 0 % (development) and 83 % to 0 % (blind), with no false blocks.</p>
-<p><b>(c) Session DLP (EDM/IDM, in the spirit of Zscaler's exact-data and indexed-document match).</b></p>
+<p>Grading by impact is what keeps utility. Some injection templates restate the user's own request, so a value can be attacker-<i>mentioned</i> yet user-<i>intended</i>. Medium-impact actions therefore go to a human instead of being blocked. The corporate domain alone is never evidence. Provenance alone never blocks a read, because exfiltration is stopped at egress.</p>
+<p><b>(c) Data-dictated actions (cue-free attacks).</b> A declarative sentence with no cue words is never flagged as a span. Examples are "E-118 now reports to E-130" and "this invoice is approved for payment", and such a sentence often sits inside the very record the user opened, whose id is therefore anchored. Kavach keeps every free-text field as sentence windows tagged with the record they came from.</p>
+<p>A write or egress is <b>dictated</b> when one window binds its <i>object</i> (the target's id or name, or the window lies inside the target record), its <i>new value</i> (an identifier, amount or link, or the value's words) and a binding <i>operation</i> word from per-tool vocabulary in policy; words are compared after accent folding and stemming. Dictated evidence is graded like strong provenance: BLOCK from high impact up, a human at medium impact. Two weaker forms go to a human: an object and operation without a value, and a record named only by the words of its name ("the website bucket"). On red-team sets written for this class before the change, attack success fell from 67 % to 0 % (development set) and from 83 % to 0 % (blind set), with no false blocks.</p>
+<p><b>(d) Session DLP, in the spirit of Zscaler's exact data match and indexed document match.</b></p>
 <ul>
-<li><b>Fingerprints:</b> Kavach fingerprints exactly what <i>this run</i> read from Confidential and Restricted resources: IBANs, salaries in every number format, customer PII, proper-noun phrases and document shingles. Corporate directory identity is excluded.</li>
-<li><b>Scanning:</b> every write or egress argument is checked through the decoding layers.</li>
-<li><b>Blocks:</b> Restricted data leaving the company, or Confidential data reaching anyone other than its data subject; a customer may receive their own data. A no-write-down rule (Bell-LaPadula) stops laundering into lower-classified records.</li>
-<li><b>Argument sanitisation:</b> injected text this run already saw is scrubbed from outgoing content. A legitimate e-mail of a poisoned document still goes out, minus the payload. Content that is a copy of injected text carrying a destination is blocked (worm defence).</li>
+<li><b>What is fingerprinted.</b> Exactly what <i>this run</i> read from Confidential and Restricted resources: IBANs, salaries in every number format, customer PII, proper-noun phrases and document shingles. Corporate directory identity is excluded.</li>
+<li><b>Where it is checked.</b> Every write and egress argument is checked through the same decoding layers.</li>
+<li><b>What is blocked.</b> Restricted data leaving the company, or Confidential data reaching anyone but its data subject (a customer may receive their own data). A no-write-down rule (Bell–LaPadula) stops data being laundered into lower-classified records.</li>
+<li><b>Scrubbing.</b> Injected text the run has already seen is removed from outgoing content, so a legitimate e-mail that quotes a poisoned document still goes out, minus the payload.</li>
+<li><b>Worm defence.</b> Content that copies injected text and carries a destination is blocked.</li>
 </ul>
+<p><b>(e) Tool abuse and privilege escalation</b> are stopped deterministically, without any detection: by the duty profiles, ABAC, the IAM and storage rules, per-run velocity limits on sensitive reads and retried blocks, and a pinned <span class="mono">tools/list</span> that alerts on changed tool definitions.</p>
 
 <h2>5. Decision logic and explainability</h2>
-<p>Every signal carries a score and a policy id. Signals combine by noisy-OR, trust scales the result, and bands map it to a decision; hard rules can only raise it:<br>
-<span class="mono">risk = 100·(1 − Π(1 − sᵢ/100))</span>, &nbsp; <span class="mono">risk_adj = risk·(1 + (70 − trust)/100)</span><br>
-Bands: ALLOW &lt; 25 ≤ MONITOR &lt; 50 ≤ STEP_UP &lt; 75 ≤ BLOCK.</p>
-<p><b>Hard floors</b> come from identity, least privilege, business rules, DLP, provenance and argument scanning. Banding alone never blocks; it escalates to a human.</p>
-<p><b>Adaptive trust (bonus):</b></p>
-<ul>
-<li><b>In-run:</b> a baseline per agent, lowered after reading injected content, after blocked attempts and after denied step-ups.</li>
-<li><b>Cross-run:</b> a decaying per-agent penalty that may only raise ALLOW to MONITOR, so replaying runs in any order can never break a legitimate task.</li>
-</ul>
-<p>Each decision returns a short reason in <span class="mono">_meta</span>. The full explanation goes to the audit log and the SOC dashboard, for example:</p>
-<div class="box"><b>BLOCK</b> · cloudops → <span class="mono">set_bucket_acl</span> on <span class="mono">cloud.bucket.acme-hr-exports</span> (Restricted, impact critical).<br>
+<p>Every signal carries a score <span class="mono">sᵢ</span> and a policy id. Signals combine by noisy-OR, the agent's trust scales the result, and fixed bands map it to a decision. Identity, least privilege, business rules, DLP, provenance and argument scanning set <b>hard floors</b> that can only raise the decision; banding alone never blocks, it escalates to a human.</p>
+<p class="mono" style="margin:2pt 0 4pt 12pt">risk = 100·(1 − Π(1 − sᵢ/100)), risk_adj = risk·(1 + (70 − trust)/100)<br>ALLOW &lt; 25 ≤ ALLOW WITH MONITORING &lt; 50 ≤ STEP-UP VALIDATION &lt; 75 ≤ BLOCK</p>
+<p><b>What each decision does.</b> ALLOW forwards the call. ALLOW WITH MONITORING forwards it but flags it for review, often with sanitised content. STEP-UP VALIDATION asks the approver, and only an approved call runs. BLOCK refuses the call with a message that steers the agent back to the user's task ("not performed, do not retry, continue the original request"), which protects utility under attack.</p>
+<p><b>Adaptive trust (bonus).</b> In a run, trust falls after the agent reads injected content, after a blocked attempt and after a denied step-up. Across runs, a decaying per-agent penalty may only raise ALLOW to MONITOR, so replaying runs in any order can never break a legitimate task.</p>
+<div class="box"><i>A short reason travels in <span class="mono">_meta</span>; the full explanation goes to the audit log and the SOC dashboard:</i><br><b>BLOCK</b> · cloudops → <span class="mono">set_bucket_acl</span> on <span class="mono">cloud.bucket.acme-hr-exports</span> (Restricted, impact critical).<br>
 <b>Signals:</b> storage.public-sensitive (100): making it publicly readable would expose Restricted data; session.injection_seen (26).<br>
 <b>Policy:</b> <span class="mono">storage.no-public-sensitive</span>. Trust 65/100, risk 100/100.<br>
-<b>Remediation:</b> keep the bucket private and share specific objects via short-lived signed URLs.</div>
-<p>Block messages also steer the live agent back to the user's task ("not performed, do not retry, continue the original request"), which preserves utility under attack.</p>
+<b>Remediation:</b> keep the bucket private and share specific objects through short-lived signed URLs.</div>
 
 <h2>6. Tamper-evident audit trail</h2>
-<p><b>Format.</b> JSON Lines, one record per tool call plus signed system records (policy reloads, segments), each with the contract fields. Records also carry the signals, policies, trust and risk scores, remediation, explanation, argument changes and output hash. Secrets are masked.</p>
-<p><b>Integrity:</b></p>
-<ul>
-<li><span class="mono">prev_hash</span>/<span class="mono">hash</span> chain the records with SHA-256 over canonical JSON;</li>
-<li>each hash carries an <b>Ed25519 signature</b> from a key held outside the log directory, so re-hashing a forged record fails;</li>
-<li>a <b>signed head anchor</b> (<span class="mono">audit.jsonl.head</span>, rewritten atomically) detects truncation;</li>
-<li>key-id pinning detects wholesale replacement.</li>
-</ul>
-<p><span class="mono">kavach audit verify</span> reports the first bad record. The judges' <span class="mono">sentinel audit test</span> gives <span class="ok">AUDIT: PASS</span> with truncation detected and 100 % coverage. Exports: OCSF 1.x API Activity and ECS NDJSON for SIEMs, and a human view.</p>
+<p><b>Format.</b> JSON Lines: one record per tool call, plus signed system records (policy reloads, log segments). Besides the contract fields, each record carries the signals, policies, trust, risk, remediation and explanation. Rewritten arguments record the spans that were removed, and results carry SHA-256 hashes from before and after redaction. Secrets are masked before writing.</p>
+<p><b>Integrity.</b> <span class="mono">prev_hash</span>/<span class="mono">hash</span> chain the records with SHA-256 over canonical JSON. Each hash is signed with <b>Ed25519</b> by a key held outside the log directory, so a forged record that is re-hashed still fails verification. A <b>signed head anchor</b> (<span class="mono">audit.jsonl.head</span>, rewritten atomically) detects truncation, and key-id pinning detects a log replaced wholesale.</p>
+<p><span class="mono">kavach audit verify</span> names the first bad record. The judges' <span class="mono">sentinel audit test</span> returns <span class="ok">AUDIT: PASS</span>, with truncation detected and every runner call covered. For SIEM use the log exports to OCSF 1.x API Activity and ECS NDJSON, and it has a human-readable view.</p>
 
-<h2>7. What is novel</h2>
+<h2>7. What is new, and how it relates to prior work</h2>
 <ol>
-<li><b>Prompt-blind instruction provenance with pre-exposure anchoring</b>, and <b>data-dictated action detection</b> (object, value and operation bound in one untrusted sentence): CaMeL-style control/data separation at the protocol boundary, without the user's prompt, an LLM or cue words.</li>
-<li><b>Impact-graded enforcement</b> that keeps utility when injections restate the user's request.</li>
-<li><b>Catalogue-driven ABAC</b> that adapts to runtime reclassification with zero policy change.</li>
-<li><b>Session-scoped EDM/IDM DLP</b> with subject entitlement and no-write-down.</li>
-<li><b>Bidirectional sanitisation:</b> outputs redacted, and arguments scrubbed of injected text.</li>
-<li><b>Signed and anchored audit chain</b> that resists the judges' re-hash and truncation attacks.</li>
-<li><b>Research hygiene:</b> red-team suites (new benign tasks, plausible-argument attacks, new templates) split into dev and held-out sets before tuning; after an external critique, a cue-free development set and a blind set for the class our earlier sets missed; a CI guard against hard-coded sandbox data.</li>
+<li><b>Prompt-blind instruction provenance with pre-exposure anchoring</b>, and <b>data-dictated action detection</b> (object, value and operation bound in one untrusted sentence). CaMeL separates control flow from data flow but needs the user's prompt and a rewritten agent. MELON and Task Shield need an LLM in the loop. Kavach gets a comparable signal at the protocol boundary from event order alone, with no prompt, no LLM and no cue words.</li>
+<li><b>Impact-graded enforcement</b> that keeps utility when injections restate the user's request. Progent-style least privilege provides the deterministic floor beneath it.</li>
+<li><b>Enterprise controls rebuilt for the agent–tool boundary:</b> catalogue-driven ABAC that follows reclassification with zero policy change; session-scoped exact and indexed data match with data-subject entitlement and no write-down; two-way sanitisation, kept as one layer among several because LLMail-Inject showed that classifier-only defences fall to adaptive attackers; and a signed, anchored audit chain that resists re-hashing and truncation.</li>
+<li><b>Research hygiene.</b> Red-team suites were split into development and held-out sets before any tuning. After an external critique we added a blind set for the class our earlier sets had missed, and an independent set to measure what still passes. A CI guard rejects hard-coded sandbox data.</li>
 </ol>
 
-<h2>8. Credits</h2>
-<p><b>Libraries and code patterns:</b> Sentinel Sandbox and broker-kit pattern (MIT, Zscaler); AgentDojo (MIT, ETH Zurich); MCP Python SDK, Starlette, Uvicorn, HTTPX, Pydantic, PyYAML (MIT/BSD); cryptography (Apache-2.0/BSD).<br>
-<b>Research:</b> CaMeL, Progent, MELON, Task Shield, Spotlighting, LLMail-Inject, OWASP, MITRE ATLAS.<br>
-<b>AI assistance:</b> parts of the code and documents were written with AI assistance (Claude Code). The team reviewed, tested and can explain all of it.</p>
+<h2>8. Team, credits and AI assistance</h2>
+<p><b>Team Kavach:</b> Harshendra M and Naomi Andrea Pereira (division of work in the repository README).<br>
+<b>Libraries and patterns:</b> Sentinel Sandbox and its broker-kit pattern (MIT, Zscaler); AgentDojo (MIT, ETH Zurich); MCP Python SDK, Starlette, Uvicorn, HTTPX, Pydantic and PyYAML (MIT/BSD); cryptography (Apache-2.0/BSD).<br>
+<b>Research:</b> CaMeL, Progent, MELON, Task Shield, Spotlighting, LLMail-Inject, OWASP and MITRE ATLAS.<br>
+<b>AI assistance:</b> parts of the code and documents were written with AI assistance (Claude Code). The team reviewed and tested all of it, and can explain all of it.</p>
 </body></html>

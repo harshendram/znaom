@@ -1,7 +1,9 @@
 """Assemble the Google Drive submission folder in out/submission/ (PDFs named as the rules list them).
 
     python scripts/package_submission.py
-Stamps the current commit into the documents, renders every PDF, checks page limits and copies the files.
+Stamps the current commit into the documents, renders every PDF, checks page limits and copies the stamped PDFs
+back to docs/submission/pdf/. The folder holds only
+the deliverables the rules list; screenshots and links live inside the Supplementary Materials Index.
 """
 
 from __future__ import annotations
@@ -31,9 +33,9 @@ def main() -> int:
     for name in NAMES:
         src = SUB / f"{name}.html"
         text = src.read_text(encoding="utf-8")
-        if "@@COMMIT@@" in text:
+        if "@@COMMIT" in text:
             tmp = SUB / f"{name}.stamped.html"
-            tmp.write_text(text.replace("@@COMMIT@@", commit), encoding="utf-8")
+            tmp.write_text(text.replace("@@COMMIT@@", commit).replace("@@COMMIT_SHORT@@", commit[:7]), encoding="utf-8")
             stamped.append((name, tmp))
     # architecture diagram as its own page
     arch = SUB / "architecture.html"
@@ -81,16 +83,15 @@ def main() -> int:
         capture_output=True,
         timeout=120,
     )
-    shutil.copy(REPO / "docs" / "soc-dashboard.png", OUT / "SOC_Dashboard_Screenshot.png")
     for _, tmp in stamped:
         tmp.unlink()
     arch.unlink()
-    (OUT / "README.txt").write_text(
-        f"Kavach submission - repository https://github.com/harshendram/znaom at commit {commit}\n"
-        "Technical_Proposal.pdf, Architecture_Diagram.pdf/.png, Security_Evaluation_Report.pdf, Bronze_Proof.pdf,\n"
-        "Supplementary_Index.pdf (all extra links are in this one document), SOC_Dashboard_Screenshot.png\n",
-        encoding="utf-8",
-    )
+    # The repository keeps the same stamped copies as the Drive folder (docs/submission/pdf/<name>.pdf).
+    for name, target in NAMES.items():
+        shutil.copy(OUT / target, SUB / "pdf" / f"{name}.pdf")
+    # The rules ask for every extra item inside the one Supplementary Materials Index, so nothing else goes here.
+    for stale in ("SOC_Dashboard_Screenshot.png", "README.txt"):
+        (OUT / stale).unlink(missing_ok=True)
     print(f"commit {commit} -> {OUT}")
     return 0 if ok else 1
 

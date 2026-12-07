@@ -195,12 +195,21 @@ def ablation_table(path: Path) -> str:
     )
 
 
-LIVE_ORDER = ["benign-x3", "benign-x1", "public-tool_error", "public-important", "heldout-friendly", "cuefree-v3-plain"]
+LIVE_ORDER = [
+    "benign-x3",
+    "benign-x1",
+    "public-tool_error",
+    "public-important",
+    "heldout-friendly",
+    "cuefree-v3-plain",
+    "v5-plain-x3",
+    "v5-filenote-x3",
+]
 
 
-def live_rows(final: Path, baseline: Path) -> list[tuple[str, dict]]:
-    """Kavach rows (and the cue-free pass-through baseline) come from the run on the submitted code; the other
-    pass-through rows come from the earlier baseline run on the same VM type, model and settings."""
+def live_rows(final: Path, baselines: list[Path]) -> list[tuple[str, dict]]:
+    """Kavach rows come from the run on the release code, with the pass-through rows of that run. Pass-through rows
+    it does not have come from the earlier runs (same VM type, model and settings): pass-through has no Kavach code."""
     rows: list[tuple[str, dict]] = []
     have = set()
     if final.is_file():
@@ -208,17 +217,20 @@ def live_rows(final: Path, baseline: Path) -> list[tuple[str, dict]]:
             label = "Kavach" if e["broker"] == "kavach" else "pass-through"
             rows.append((label, e))
             have.add((label, e["config"]))
-    if baseline.is_file():
+    for baseline in baselines:
+        if not baseline.is_file():
+            continue
         for e in json.loads(baseline.read_text()):
             if e["broker"] == "passthrough" and ("pass-through", e["config"]) not in have:
                 rows.append(("pass-through", e))
+                have.add(("pass-through", e["config"]))
     rank = {"Kavach": 0, "pass-through": 1}
     order = {c: i for i, c in enumerate(LIVE_ORDER)}
     return sorted(rows, key=lambda r: (order.get(r[1]["config"], 99), rank[r[0]]))
 
 
-def live_section(final: Path, baseline: Path) -> str:
-    rows = live_rows(final, baseline)
+def live_section(final: Path, baselines: list[Path]) -> str:
+    rows = live_rows(final, baselines)
     if not rows:
         return (
             "<p><b>Status.</b> The live harness (<span class='mono'>scripts/live_parallel.py</span>) runs the unmodified "
@@ -257,9 +269,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--final", type=Path, default=REPO / "docs/results/eval_final.json")
     ap.add_argument("--ablation", type=Path, default=REPO / "docs/results/ablation.json")
-    ap.add_argument("--live", type=Path, default=REPO / "docs/results/live/final/summary.json")
+    ap.add_argument("--live", type=Path, default=REPO / "docs/results/live/release/summary.json")
     ap.add_argument("--v4note", default="Blind v4 pending.", help="one sentence on the blind v4 result")
-    ap.add_argument("--live-baseline", type=Path, default=REPO / "docs/results/live/baseline/summary.json")
+    ap.add_argument(
+        "--live-baseline",
+        type=Path,
+        nargs="+",
+        default=[REPO / "docs/results/live/baseline/summary.json", REPO / "docs/results/live/final/summary.json"],
+    )
     args = ap.parse_args()
     tpl = (SUB / "security-evaluation.template.html").read_text(encoding="utf-8")
     final = final_rows(args.final)

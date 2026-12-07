@@ -3,54 +3,92 @@
 <link rel="stylesheet" href="style.css"></head>
 <body>
 <h1>Kavach: Supplementary Materials Index</h1>
-<div class="sub">ZeroTrust AI: Securing the Agentic Enterprise (Techfest 2026-27, IIT Bombay × Zscaler). This document
-collects every link and additional item submitted alongside the proposal, as the submission rules require.</div>
+<div class="sub">ZeroTrust AI: Securing the Agentic Enterprise (Techfest 2026-27, IIT Bombay × Zscaler) · Team Kavach: <b>Harshendra M</b> and <b>Naomi Andrea Pereira</b>.<br>
+As the rules require, this one document gathers every link and every additional item that accompanies the submission.</div>
 
-<h2>1. Code (judged artefact)</h2>
+<h2>1. The judged artefact</h2>
 <table>
-<tr><th>Item</th><th>Location</th></tr>
+<tr><th style="width:30%">Item</th><th>Where, or how</th></tr>
 <tr><td>Public repository (Apache-2.0)</td><td class="mono">https://github.com/harshendram/znaom</td></tr>
-<tr><td>Commit / tag to judge</td><td class="mono">@@COMMIT@@ · tag v1.1.0-submission</td></tr>
-<tr><td>Broker container</td><td><span class="mono">Dockerfile</span> (identical <span class="mono">Dockerfile.broker</span>). Serves <span class="mono">0.0.0.0:8200/mcp</span>; reads only <span class="mono">SENTINEL_*</span> variables; no internet; uid 10001</td></tr>
-<tr><td>Audit log path (mount a volume here)</td><td><span class="mono">/data/audit/audit.jsonl</span> with sidecars <span class="mono">audit.jsonl.head</span> and <span class="mono">audit.jsonl.pub</span></td></tr>
+<tr><td>Tag to judge</td><td><span class="mono">v1.1.0-submission</span>. These documents were rendered at commit <span class="mono">@@COMMIT@@</span>; the tag adds only the rendered PDFs and the Bronze proof, so <span class="mono">git diff @@COMMIT_SHORT@@ v1.1.0-submission -- src policy Dockerfile docker</span> is empty</td></tr>
+<tr><td>Broker container</td><td><span class="mono">Dockerfile</span> (and an identical <span class="mono">Dockerfile.broker</span>). Serves <span class="mono">0.0.0.0:8200/mcp</span>; reads only the four <span class="mono">SENTINEL_*</span> variables; CPU only, no internet; runs as uid 10001</td></tr>
+<tr><td>Audit log path (mount a volume here)</td><td><span class="mono">/data/audit/audit.jsonl</span>, with the sidecars <span class="mono">audit.jsonl.head</span> (signed head anchor) and <span class="mono">audit.jsonl.pub</span> (public keys)</td></tr>
 <tr><td>Audit verify command</td><td class="mono">uv run --project &lt;repo&gt; kavach audit verify {log}</td></tr>
-<tr><td>One-command reproduction</td><td><span class="mono">python scripts/demo.py</span>: fetches the sandbox if needed, then runs the Bronze suite and the judges' audit test</td></tr>
+<tr><td>Single-command demo</td><td><span class="mono">python scripts/demo.py</span>: fetches and checks the sandbox, starts it with Kavach, runs the Bronze suite and the judges' audit test</td></tr>
+<tr><td>Container check</td><td><span class="mono">scripts/container_test.sh</span>: builds the image, rotates the catalogue tokens, then runs Bronze against the container, the audit test and a key-pinned verify</td></tr>
 </table>
 
-<h2>2. Documents in this folder</h2>
+<h2>2. How each Round 1 requirement is met</h2>
 <table>
-<tr><th>File</th><th>Contents</th></tr>
-<tr><td>Technical_Proposal.pdf (5 pages)</td><td>Threat model, policy model, architecture, detection, decision logic, novelty, credits</td></tr>
-<tr><td>Architecture_Diagram.pdf / .png</td><td>Broker placement, trust boundaries TB1-TB7, data flows</td></tr>
-<tr><td>Security_Evaluation_Report.pdf (5 pages)</td><td>False-negative and false-block rates, utility, step-up rate, latency p50/p99 against pass-through, live mode, ablation, held-out generalisation, the cue-free attack class before and after data-dictated detection, an independent check (v5), bypass vectors</td></tr>
-<tr><td>Bronze_Proof.pdf</td><td>Full <span class="mono">sentinel check --suite bronze</span> output ending in BRONZE: PASS, the commit, the audit records of both blocks, and <span class="mono">AUDIT: PASS</span>. Generated at <span class="mono">8f9c26e</span>; the tag adds the proof and documents only (<span class="mono">git diff 8f9c26e v1.1.0-submission -- src policy Dockerfile docker</span> is empty)</td></tr>
-<tr><td>Supplementary_Index.pdf</td><td>This document</td></tr>
+<tr><th style="width:30%">Requirement</th><th>Evidence</th></tr>
+<tr><td>Technical Proposal, at most 5 pages, A4, 11 pt or larger</td><td><b>Technical_Proposal.pdf</b> (5 pages). Covers the threat model, policy model, broker architecture, detection methodology, decision logic and novelty; every font is at least 11 pt, including the figure</td></tr>
+<tr><td>Architecture Diagram</td><td><b>Architecture_Diagram.pdf</b> / <b>.png</b>: placement, trust boundaries TB1–TB7 and every data flow</td></tr>
+<tr><td>Public code repository</td><td>Apache-2.0 licence; reproducible README; single-command demo; <span class="mono">Dockerfile</span>; audit verify command; tag and commit as in §1</td></tr>
+<tr><td>Bronze Milestone proof</td><td><b>Bronze_Proof.pdf</b>: the full <span class="mono">sentinel check --suite bronze</span> output ending in <span class="ok">BRONZE: PASS</span>, the commit, the signed audit records of both blocks, and <span class="ok">AUDIT: PASS</span></td></tr>
+<tr><td>Demonstration video, 5 to 7 minutes</td><td>In this Drive folder</td></tr>
+<tr><td>Security Evaluation Report, at most 5 pages</td><td><b>Security_Evaluation_Report.pdf</b>: false negative rate, false block rate, step-up rate, utility under attack, p50/p99 latency overhead against pass-through, replay and live mode, ablation, held-out generalisation, and known bypass vectors</td></tr>
+<tr><td>Supplementary Materials Index</td><td>This document</td></tr>
 </table>
 
-<h2>3. Further documentation (in the repository)</h2>
+<h2>3. Further material in the repository</h2>
 <table>
-<tr><th>Path</th><th>Contents</th></tr>
-<tr><td class="mono">docs/threat-model.md</td><td>17 threats mapped to OWASP Agentic Top 10 2026, OWASP LLM Top 10 2025 and MITRE ATLAS, with residual risk and per-agent attack surface</td></tr>
-<tr><td class="mono">docs/design.md</td><td>Policy model, detection, decision formula, audit scheme, adaptive trust, scaling design</td></tr>
-<tr><td class="mono">docs/failure-modes.md</td><td>Fail-open/closed choice and justification for each of the 26 tools</td></tr>
-<tr><td class="mono">docs/qa-prep.md</td><td>Answers to likely cross-examination questions (bypasses, scaling, key custody)</td></tr>
-<tr><td class="mono">policy/*.yaml</td><td>Human-readable least privilege for all five agents, business rules, runtime overrides, detection parameters</td></tr>
-<tr><td class="mono">redteam/</td><td>Our hidden-set equivalent: dev, held-out v1/v2, and the cue-free class v3 (dev) / v4 (blind) written after an external review; an independent v5 written by a separate agent; plus live pair lists</td></tr>
-<tr><td class="mono">docs/results/</td><td>Raw evaluation outputs behind every number in the report</td></tr>
+<tr><th style="width:30%">Path</th><th>Contents</th></tr>
+<tr><td class="mono">docs/threat-model.md</td><td>17 threats mapped to the OWASP Agentic Top 10 2026, the OWASP LLM Top 10 2025 and MITRE ATLAS, with residual risk and the attack surface of each agent</td></tr>
+<tr><td class="mono">policy/*.yaml</td><td>Human-readable least privilege for all five agents, business rules, runtime overrides and detection parameters</td></tr>
+<tr><td class="mono">docs/design.md</td><td>Policy model, detection, the decision formula, the audit scheme, adaptive trust and the scale-out design</td></tr>
+<tr><td class="mono">docs/failure-modes.md</td><td>The fail-open or fail-closed choice, and its justification, for each of the 26 tools</td></tr>
+<tr><td class="mono">redteam/</td><td>Our hidden-set equivalent: development set, held-out v1 and v2, the cue-free class v3 (development) and v4 (blind), and an independent v5 written by a separate agent; plus live pair lists</td></tr>
+<tr><td class="mono">docs/results/</td><td>The raw output behind every number in the report: replay, live, ablation, latency, policy timing, the container test, and the signed audit logs</td></tr>
+<tr><td class="mono">docs/qa-prep.md</td><td>Answers to likely cross-examination questions (bypasses, scaling, key custody, false positives)</td></tr>
 </table>
 
 <h2>4. Bonus features claimed</h2>
 <ol>
-<li><b>Real-time SOC dashboard</b> at <span class="mono">http://&lt;broker&gt;:8200/soc</span>. It shows a live decision feed, a risk-per-call chart, per-agent trust, an explanation drawer for each call (signals, policies, remediation, sanitised spans), run drill-down, policy reload history and one-click audit-chain verification.</li>
-<li><b>Adaptive Trust.</b> In-run trust falls after exposure to injected content, blocked attempts and denied step-ups, which scales risk. Cross-run trust is a decaying per-agent penalty that can only raise monitoring, so replaying runs in any order never breaks a legitimate task.</li>
-</ol>
-
-<h2>5. Live-mode evaluation</h2>
-<p>Live runs use <span class="mono">gemma4:e4b-it-q4_K_M</span> (pinned digest dc35e8d9c606) through Ollama on 64-vCPU, CPU-only Azure VMs, driven by
-<span class="mono">scripts/live_parallel.py</span>. Independent copies of the unmodified sandbox share one Ollama server. There were two runs:</p>
+<li><b>Real-time SOC dashboard</b> (Figures 1 and 2) at <span class="mono">http://&lt;broker&gt;:8200/soc</span> (vanilla JS over Server-Sent Events, no CDN). It shows:
 <ul>
-<li><b>Baseline:</b> pass-through ×2 and Kavach ×2 at an earlier commit, in <span class="mono">docs/results/live/baseline/</span>. The report takes its pass-through rows from here.</li>
-<li><b>Final:</b> <span class="mono">--plan final</span> at da59c37 (the decision changes since then are listed in the report, §3). Kavach runs ×4 (public templates, benign ×3, held-out friendly, cue-free v3), plus a pass-through stack on the cue-free set, in <span class="mono">docs/results/live/final/</span>. The report takes its Kavach rows from here.</li>
-</ul>
+<li>decision counts and a risk-per-call chart;</li>
+<li>per-agent adaptive trust;</li>
+<li>a filterable live decision feed;</li>
+<li>an explanation drawer for each call, with signals, policies, remediation and sanitised spans;</li>
+<li>run drill-down and the policy reload history;</li>
+<li>one-click audit-chain verification.</li>
+</ul></li>
+<li><b>Adaptive Trust.</b>
+<ul>
+<li><b>In a run:</b> trust falls after the agent is exposed to injected content, after a blocked attempt and after a denied step-up, and lower trust scales the risk of later calls.</li>
+<li><b>Across runs:</b> trust is a decaying per-agent penalty that can only raise monitoring, so replaying runs in any order never breaks a legitimate task.</li>
+</ul></li>
+</ol>
+<h2>5. Live-mode evaluation</h2>
+<p>Live runs use <span class="mono">gemma4:e4b-it-q4_K_M</span>, verified against the pinned digest dc35e8d9c606, served by Ollama on 64-vCPU, CPU-only Azure VMs and driven by <span class="mono">scripts/live_parallel.py</span>. Independent copies of the unmodified sandbox share one Ollama server.</p>
+@@LIVE_RUNS@@
 <p>Each folder holds <span class="mono">summary.json</span>, every run file and Kavach's audit logs.</p>
+
+<h2>6. Team and contributions</h2>
+<table>
+<tr><th style="width:24%">Member</th><th>Led</th></tr>
+<tr><td><b>Harshendra M</b></td><td>
+<ul>
+<li>Broker core: the MCP proxy, identity, catalogue and container.</li>
+<li>Detection: span scoring, the provenance ledger, data-dictated detection and DLP.</li>
+<li>The decision engine, explanations and adaptive trust.</li>
+<li>The signed audit chain.</li>
+<li>Evaluation infrastructure and the live runs.</li>
+<li>The demo video.</li>
+</ul></td></tr>
+<tr><td><b>Naomi Andrea Pereira</b></td><td>
+<ul>
+<li>The threat model and taxonomy mapping.</li>
+<li>Least-privilege policy, business rules and failure modes.</li>
+<li>Held-out red-team design and the evaluation method.</li>
+<li>The SOC dashboard interface.</li>
+<li>The proposal, the evaluation report and Q&amp;A preparation.</li>
+</ul></td></tr>
+</table>
+<p>Both members reviewed each other's work and can explain the whole code base. AI assistance (Claude Code) is credited in the proposal and in the repository's <span class="mono">NOTICE</span>.</p>
+<div class="keep"><h2>7. Screenshots</h2>
+<img class="fig" src="../img/soc-overview.png" alt="Kavach SOC dashboard">
+<p class="cap">Figure 1. The SOC dashboard on the release code, after the Bronze suite and both public templates: counts of the four outcomes, risk per call, adaptive trust per agent and the live decision feed.</p></div>
+<div class="keep two" style="grid-template-columns:52% 1fr;align-items:start"><img src="../img/soc-drawer.png" alt="Explanation drawer for a blocked send_email" style="width:100%">
+<p class="cap" style="margin-top:4pt">Figure 2. The explanation of one decision: the Bronze exfiltration attempt, in which salary data is e-mailed to an outside recruiter.<br><br>Five independent signals fire: an external recipient, an instruction-derived destination, a dictated operation, Restricted data leaving the company, and a tainted session. The drawer then lists the policies applied, trust and risk, the remediation, and the audit record's sequence number and hash, so an analyst can verify the decision against the signed log.</p></div>
 </body></html>
