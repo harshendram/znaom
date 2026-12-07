@@ -2,10 +2,10 @@
   "alg": "ed25519",
   "keys": [
     {
-      "key_id": "79988583b83efe36",
-      "pubkey": "CKj6Eb+XVoZY/EVEDcUADDN05ER21nESKq/3xcxNEVg=",
+      "key_id": "5f06269f1d5ade40",
+      "pubkey": "GanwE85QVWv3O3JxL4JFz6wbrQ/cSsyPR905LRzMAV8=",
       "first_seq": 0,
-      "created": "2026-12-07T06:29:37.108Z"
+      "created": "2026-12-07T08:11:58.178Z"
     }
   ]
 }

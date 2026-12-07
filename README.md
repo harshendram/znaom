@@ -366,7 +366,7 @@ The log format:
 * **`audit.jsonl.pub`** holds the public keys.
 
 You can check a log the container wrote with
-`uv run kavach audit verify docs/results/container/audit.jsonl --expect-key-id 79988583b83efe36`.
+`uv run kavach audit verify docs/results/container/audit.jsonl --expect-key-id 5f06269f1d5ade40`.
 
 ---
 

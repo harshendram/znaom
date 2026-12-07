@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0 addendum (2026-12-07) - evidence refresh and submission documents
+
+* **Fixed:** `kavach audit show` raised `UnicodeEncodeError` when its output was redirected on a Windows console
+  (code page 1252 has no "→"), which put a traceback at the end of the one-command demo. The command now replaces
+  characters the console cannot print, and the demo reads and writes its files as UTF-8. New test: 73 in total. The
+  fix is in `src/kavach/cli.py` only, which is not on the decision path.
+* **Evidence re-run on the release code:**
+  * the judging-container test, now scripted (`scripts/container_test.sh`), on a Linux host with rotated tokens:
+    1.6 s start-up, BRONZE: PASS, AUDIT: PASS, uid 10001;
+  * live mode (`--plan release`): both public templates, benign ×3, held-out, cue-free v3 and the independent v5
+    set with three repeats, on Kavach and pass-through;
+  * throughput: about 1,500 decisions per second per core, p50 0.5 ms (`docs/results/latency/bench_release.txt`).
+* **Documents:** both team members named in `LICENSE` and `NOTICE`; README rewritten with fresh SOC screenshots
+  and the team's contributions; proposal and supplementary index rewritten, with an 11 pt architecture figure.
+
 ## 1.1.0 (2026-12-07) - independent v5 check
 
 * **Why:** a separate coding agent wrote seven cue-free attacks from the organisers' guide alone (held-out v5) and
