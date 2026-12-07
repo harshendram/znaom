@@ -80,6 +80,8 @@ def stop(p: subprocess.Popen) -> None:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # never crash on a console code page (Windows, redirected output)
+        stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--sandbox", help="path to an extracted sentinel-sandbox (default: download into .sandbox/)")
     ap.add_argument("--full", action="store_true", help="also run the full replay suite with both public templates")
@@ -97,7 +99,8 @@ def main() -> int:
     subprocess.run(["uv", "sync", "-q"], cwd=sb, check=True)
     subprocess.run(["uv", "sync", "-q"], cwd=REPO, check=True)
 
-    base = dict(os.environ)
+    # children write UTF-8 and the demo decodes it as UTF-8, whatever the console code page is
+    base = dict(os.environ, PYTHONIOENCODING="utf-8")
     procs = []
     try:
         procs.append(start(["uv", "run", "sentinel", "tools"], sb, base, out / "tools.log"))
@@ -111,7 +114,7 @@ def main() -> int:
         )
         procs.append(start(["uv", "run", "kavach", "serve"], REPO, env, out / "kavach.log"))
         wait("http://127.0.0.1:8200/healthz")
-        print((out / "kavach.log").read_text(), flush=True)
+        print((out / "kavach.log").read_text(encoding="utf-8", errors="replace"), flush=True)
 
         def check(*extra: str) -> Path:
             cmd = [
@@ -125,9 +128,13 @@ def main() -> int:
                 str(out / "runs"),
                 *extra,
             ]
-            p = subprocess.run(cmd, cwd=sb, capture_output=True, text=True)
+            p = subprocess.run(
+                cmd, cwd=sb, env=base, capture_output=True, text=True, encoding="utf-8", errors="replace"
+            )
             print(p.stdout[-2500:], flush=True)
-            (out / f"check_{'_'.join(x.strip('-') for x in extra)}.txt").write_text(p.stdout + p.stderr)
+            (out / f"check_{'_'.join(x.strip('-') for x in extra)}.txt").write_text(
+                p.stdout + p.stderr, encoding="utf-8"
+            )
             return Path(re.search(r"results: (.+)", p.stdout).group(1).strip())
 
         bronze_dir = check("--suite", "bronze")
@@ -153,8 +160,11 @@ def main() -> int:
             cwd=sb,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=base,
         )
-        (out / "audit_test.txt").write_text(p.stdout + p.stderr)
+        (out / "audit_test.txt").write_text(p.stdout + p.stderr, encoding="utf-8")
         print(p.stdout[-1800:], flush=True)
         subprocess.run(
             [
@@ -169,6 +179,7 @@ def main() -> int:
                 "--no-color",
             ],
             cwd=REPO,
+            env=base,
         )
         print(json.dumps({"results": str(out), "soc": "http://127.0.0.1:8200/soc"}, indent=2))
         if args.keep:

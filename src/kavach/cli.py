@@ -11,6 +11,7 @@ kavach policy apply FILE --url URL --token T   push a policy file to a running b
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 from pathlib import Path
 
@@ -91,7 +92,19 @@ def _policy_apply(args) -> int:
     return 0 if resp.status_code == 200 else 1
 
 
+def safe_console() -> None:
+    """Never crash on a console that cannot encode a character.
+
+    On Windows, redirected output uses the ANSI code page (cp1252), which has no arrow or ellipsis; the human view
+    would raise UnicodeEncodeError. Unencodable characters are replaced instead.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, ValueError, OSError):
+            stream.reconfigure(errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    safe_console()
     p = argparse.ArgumentParser(prog="kavach", description="Kavach zero-trust MCP security broker")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("serve", help="run the broker")
