@@ -22,6 +22,8 @@ Built for **ZeroTrust AI: Securing the Agentic Enterprise** (Techfest 2026-27, I
 
 <img src="docs/img/soc-dashboard.png" alt="Kavach SOC dashboard: decision counts, risk per call, adaptive trust, live decision feed, policy and audit-chain status" width="100%">
 
+**▶ Demo video (5 min):** [https://youtu.be/gb72KgNlJmc](https://youtu.be/gb72KgNlJmc)
+
 </div>
 
 ---
@@ -490,6 +492,7 @@ We publish what still gets through. The full list is §7 of the evaluation repor
 | Bronze Milestone proof | [`docs/submission/pdf/bronze-proof.pdf`](docs/submission/pdf/bronze-proof.pdf), with its signed log in [`docs/results/`](docs/results/) |
 | Security Evaluation Report (5 pages) | [`docs/submission/pdf/security-evaluation.pdf`](docs/submission/pdf/security-evaluation.pdf) |
 | Supplementary Materials Index | [`docs/submission/pdf/supplementary-index.pdf`](docs/submission/pdf/supplementary-index.pdf) |
+| Demonstration video (5:00) | [https://youtu.be/gb72KgNlJmc](https://youtu.be/gb72KgNlJmc) |
 | Threat model (17 threats, OWASP Agentic / LLM Top 10, MITRE ATLAS) | [`docs/threat-model.md`](docs/threat-model.md) |
 | Design and decision logic | [`docs/design.md`](docs/design.md) |
 | Judge Q&A preparation | [`docs/qa-prep.md`](docs/qa-prep.md) |

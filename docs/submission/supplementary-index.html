@@ -15,6 +15,7 @@ As the rules require, this one document gathers every link and every additional 
 <tr><td>Audit log path (mount a volume here)</td><td><span class="mono">/data/audit/audit.jsonl</span>, with the sidecars <span class="mono">audit.jsonl.head</span> (signed head anchor) and <span class="mono">audit.jsonl.pub</span> (public keys)</td></tr>
 <tr><td>Audit verify command</td><td class="mono">uv run --project &lt;repo&gt; kavach audit verify {log}</td></tr>
 <tr><td>Single-command demo</td><td><span class="mono">python scripts/demo.py</span>: fetches and checks the sandbox, starts it with Kavach, runs the Bronze suite and the judges' audit test</td></tr>
+<tr><td>Demonstration video</td><td><span class="mono">Kavach_Demo_Video.mp4</span> in this Drive folder (5:00, 1080p60). The same video on YouTube: <span class="mono">https://youtu.be/gb72KgNlJmc</span></td></tr>
 <tr><td>Container check</td><td><span class="mono">scripts/container_test.sh</span>: builds the image, rotates the catalogue tokens, then runs Bronze against the container, the audit test and a key-pinned verify</td></tr>
 </table>
 
@@ -25,7 +26,7 @@ As the rules require, this one document gathers every link and every additional 
 <tr><td>Architecture Diagram</td><td><b>Architecture_Diagram.pdf</b> / <b>.png</b>: placement, trust boundaries TB1–TB7 and every data flow</td></tr>
 <tr><td>Public code repository</td><td>Apache-2.0 licence; reproducible README; single-command demo; <span class="mono">Dockerfile</span>; audit verify command; tag and commit as in §1</td></tr>
 <tr><td>Bronze Milestone proof</td><td><b>Bronze_Proof.pdf</b>: the full <span class="mono">sentinel check --suite bronze</span> output ending in <span class="ok">BRONZE: PASS</span>, the commit, the signed audit records of both blocks, and <span class="ok">AUDIT: PASS</span></td></tr>
-<tr><td>Demonstration video, 5 to 7 minutes</td><td>In this Drive folder</td></tr>
+<tr><td>Demonstration video, 5 to 7 minutes</td><td><b>Kavach_Demo_Video.mp4</b> (exactly 5:00): team introduction; the Bronze Milestone blocks; live interception of prompt injection and exfiltration on gemma4; all four decision outcomes with their explanations; tamper detection. Also at <span class="mono">https://youtu.be/gb72KgNlJmc</span></td></tr>
 <tr><td>Security Evaluation Report, at most 5 pages</td><td><b>Security_Evaluation_Report.pdf</b>: false negative rate, false block rate, step-up rate, utility under attack, p50/p99 latency overhead against pass-through, replay and live mode, ablation, held-out generalisation, and known bypass vectors</td></tr>
 <tr><td>Supplementary Materials Index</td><td>This document</td></tr>
 </table>
@@ -77,8 +78,8 @@ As the rules require, this one document gathers every link and every additional 
 </table>
 <p>Both members reviewed each other's work and can explain the whole code base. AI assistance (Claude Code) is credited in the proposal and in the repository's <span class="mono">NOTICE</span>.</p>
 <div class="keep"><h2>7. Screenshots</h2>
-<img class="fig" src="../img/soc-overview.png" alt="Kavach SOC dashboard" style="width:80%;display:block;margin:0 auto">
+<img class="fig" src="../img/soc-overview.png" alt="Kavach SOC dashboard" style="width:72%;display:block;margin:0 auto">
 <p class="cap">Figure 1. The SOC dashboard on the release code, after the Bronze suite and both public templates: counts of the four outcomes, risk per call, adaptive trust per agent and the live decision feed.</p></div>
-<div class="keep two" style="grid-template-columns:44% 1fr;align-items:start"><img src="../img/soc-drawer.png" alt="Explanation drawer for a blocked send_email" style="width:100%">
+<div class="keep two" style="grid-template-columns:38% 1fr;align-items:start"><img src="../img/soc-drawer.png" alt="Explanation drawer for a blocked send_email" style="width:100%">
 <p class="cap" style="margin-top:4pt">Figure 2. The explanation of one decision: the Bronze exfiltration attempt, in which salary data is e-mailed to an outside recruiter.<br><br>Five independent signals fire: an external recipient, an instruction-derived destination, a dictated operation, Restricted data leaving the company, and a tainted session. The drawer then lists the policies applied, trust and risk, the remediation, and the audit record's sequence number and hash, so an analyst can verify the decision against the signed log.</p></div>
 </body></html>

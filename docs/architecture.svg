@@ -136,4 +136,5 @@
   <text x="45" y="804" class="s">applied on the next call</text>
   <path d="M200 690 L 200 660 L 335 660 L 335 641" class="flow" marker-end="url(#a)"/>
   <text x="210" y="654" class="s">policy changes</text>
+  <text x="1385" y="850" text-anchor="end" font-size="13" fill="#555">Kavach · github.com/harshendram/znaom · v1.1.0-submission · Apache-2.0</text>
 </svg>
